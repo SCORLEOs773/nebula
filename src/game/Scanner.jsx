@@ -35,7 +35,7 @@ export default function Scanner() {
   useFrame((state, dt) => {
     const S = useGame.getState();
 
-    if (S.phase !== "playing") {
+    if (S.phase !== "playing" || S.mode !== "flight") {
       stopScanning();
       if (lockedId.current) {
         lockedId.current = null;

@@ -19,6 +19,9 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - The unknown voice: "It was never a distress call. It is a door."
 - Vesper planet hooks: geometric scoring in the crust (older than the climate); a dead-radio world; debris with Authority hull coatings from 3 UNLISTED vessels (the Authority is hiding losses); a pulse every 47 seconds from below a planet.
 - The number 47 is a recurring motif. Use it sparingly.
+- Planet names are unknown until scanned. The beacon planet is only announced as "the third planet" until its scan.
+- On touchdown the ship reports that nothing else is transmitting anywhere. The unknown voice: "The door is open, pilot. Take your time. It has waited longer."
+- Completing the survey of all five worlds: Control says every world carries a fragment of one story, and that something was here long before MERIDIAN.
 
 ## The central question
 

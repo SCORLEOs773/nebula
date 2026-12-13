@@ -21,6 +21,7 @@ export default function Planet({ planet: p }) {
   const def = PLANET_TYPES[p.type];
   const texture = useMemo(() => makePlanetTexture(p), [p]);
   const tilt = 0.2 + (p.seed % 7) * 0.05;
+  const scanned = useGame((s) => !!s.scanned[p.id]);
 
   useFrame((state, dt) => {
     const a = p.angle + state.clock.elapsedTime * p.orbitSpeed;
@@ -31,8 +32,9 @@ export default function Planet({ planet: p }) {
       state.camera.position.distanceTo(group.current.position) - p.radius;
     if (distRef.current) distRef.current.textContent = formatDist(d);
     if (labelRef.current) {
+      const S = useGame.getState();
       labelRef.current.style.opacity =
-        useGame.getState().phase === "playing" ? 1 : 0;
+        S.phase === "playing" && S.mode === "flight" ? 1 : 0;
     }
   });
 
@@ -98,11 +100,17 @@ export default function Planet({ planet: p }) {
             color: "#cfe8ff",
           }}
         >
-          <div style={{ fontSize: 13, letterSpacing: 4 }}>
-            {p.name.toUpperCase()}
+          <div
+            style={{
+              fontSize: 13,
+              letterSpacing: 4,
+              opacity: scanned ? 1 : 0.7,
+            }}
+          >
+            {scanned ? p.name.toUpperCase() : "UNKNOWN WORLD"}
           </div>
           <div style={{ fontSize: 11, opacity: 0.65, marginTop: 2 }}>
-            {def.label} · <span ref={distRef} />
+            {scanned ? def.label : "Unscanned"} · <span ref={distRef} />
           </div>
           {p.anchor && (
             <div

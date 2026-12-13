@@ -11,7 +11,7 @@ export default function Menu() {
   const start = () => {
     initAudio();
     uiClick();
-    requestMouseCapture();
+    if (useGame.getState().mode !== "landed") requestMouseCapture();
     setPhase("playing");
   };
 
@@ -77,7 +77,7 @@ export default function Menu() {
       >
         Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost
         <br />
-        F scan · J journal · M mute · Esc pause
+        F scan · G descend · J journal · M mute · Esc pause
         <br />
         🎧 Headphones recommended
       </div>

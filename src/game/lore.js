@@ -8,7 +8,6 @@ export const SPEAKERS = {
 };
 
 export function introTransmissions() {
-  const anchor = SYSTEM.planets.find((p) => p.anchor);
   return [
     {
       speaker: "CONTROL",
@@ -22,9 +21,9 @@ export function introTransmissions() {
     },
     {
       speaker: "SHIP",
-      text: `Arrival confirmed: ${SYSTEM.name} system, uncharted. A beacon is transmitting from ${anchor.name}. Registry match: survey vessel MERIDIAN, lost 47 years ago.`,
+      text: `Arrival confirmed: ${SYSTEM.name} system, uncharted. A beacon is transmitting from the third planet. Registry match: survey vessel MERIDIAN, lost 47 years ago.`,
       duration: 7500,
-      objective: `Investigate the signal source: ${anchor.name}`,
+      objective: "Investigate the signal source (marked in amber)",
     },
     {
       speaker: "UNKNOWN",
@@ -74,7 +73,7 @@ export function scanLog(p) {
           speaker: "SHIP",
           text: "Source resolved: a structure on the surface. Its timestamp reads today. MERIDIAN has been gone for 47 years.",
           duration: 8000,
-          objective: `Approach ${p.name} and prepare to descend`,
+          objective: `Descend to ${p.name}: fly close, then press G`,
         },
         {
           speaker: "CONTROL",
@@ -96,4 +95,41 @@ export function scanLog(p) {
     subtitle: def.label,
     lines: [TYPE_LINE[p.type], FRAGMENTS[p.index]],
   };
+}
+
+// ---------- Descent and landing (DRAFT) ----------
+export function descentTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Autopilot engaged. Entering the atmosphere. Hold on.",
+      duration: 4500,
+    },
+  ];
+}
+
+export function landingTransmissions(p) {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Touchdown on ${p.name}. The beacon is strong here. Nothing else is transmitting. Nothing.`,
+      duration: 7000,
+      objective: "Find the structure broadcasting the signal",
+    },
+    {
+      speaker: "UNKNOWN",
+      text: "The door is open, pilot. Take your time. It has waited longer.",
+      duration: 6000,
+    },
+  ];
+}
+
+export function surveyTransmissions() {
+  return [
+    {
+      speaker: "CONTROL",
+      text: "Pilot, your full survey just reached us. Every world in Vesper carries a fragment of the same story. Something was here long before MERIDIAN.",
+      duration: 8000,
+    },
+  ];
 }

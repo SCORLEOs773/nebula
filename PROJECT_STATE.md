@@ -12,9 +12,13 @@
 - Scanner (Scanner.jsx): lock on planet under crosshair, hold F, 4s scan, logs in lore.js scanLog()
 - Journal (J), scan log card (ui/ScanLog.jsx), target panel on HUD
 - Transmission queue in store.js
+- Unscanned planets show as UNKNOWN WORLD (Planet.jsx, HUD target panel)
+- System survey counter on HUD, survey-complete transmission
+- Landing: G near scanned signal planet -> autopilot descent (Ship.jsx), plasma shell, heat vignette, re-entry audio, whiteout, touchdown screen with LIFT OFF
+- store.mode: 'flight' | 'descent' | 'landed'
 
 ## Next three tasks
 
-1. Approach + landing transition on the anchor planet
-2. Save/load (localStorage)
-3. Surface exploration (first-person) and the MERIDIAN structure
+1. Save/load (localStorage): scans, logs, objective, ship position
+2. Surface scene on the signal planet: terrain, first-person walking
+3. The MERIDIAN structure: first story location

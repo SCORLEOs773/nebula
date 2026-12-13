@@ -358,3 +358,58 @@ export function toggleMute() {
     master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.05);
   return muted;
 }
+
+// ---------- Atmospheric entry ----------
+let reentry = null;
+
+function buildReentry() {
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  out.connect(master);
+  out.connect(reverbSend);
+
+  const w = ctx.createBufferSource();
+  w.buffer = noiseWhite;
+  w.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 800;
+  bp.Q.value = 0.5;
+  w.connect(bp);
+  bp.connect(out);
+
+  const b = ctx.createBufferSource();
+  b.buffer = noiseBrown;
+  b.loop = true;
+  const g = ctx.createGain();
+  g.gain.value = 1.6;
+  b.connect(g);
+  g.connect(out);
+
+  w.start();
+  b.start();
+  reentry = { out, bp };
+}
+
+export function setReentry(level) {
+  if (!ctx) return;
+  if (!reentry) {
+    if (level <= 0) return;
+    buildReentry();
+  }
+  const t = ctx.currentTime;
+  reentry.out.gain.setTargetAtTime(level * 0.35, t, 0.1);
+  reentry.bp.frequency.setTargetAtTime(500 + level * 2500, t, 0.1);
+}
+
+export function descentStart() {
+  blip(660, 0.1, { gain: 0.08 });
+  blip(520, 0.1, { gain: 0.08, delay: 0.12 });
+  blip(330, 0.5, { gain: 0.1, delay: 0.26, rev: true });
+}
+
+export function touchdown() {
+  blip(55, 1.4, { gain: 0.25, slideTo: 30, rev: true });
+  burst(0.5, 200, 0.8, 0.25);
+  blip(261.63, 1.6, { type: "triangle", gain: 0.06, delay: 0.6, rev: true });
+}

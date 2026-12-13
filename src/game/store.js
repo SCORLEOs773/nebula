@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import { radioOpen, radioClose, scanComplete } from "./audio";
-import { scanLog } from "./lore";
+import { scanLog, surveyTransmissions } from "./lore";
+import { SYSTEM } from "./systemGen";
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' | 'playing'
+  mode: "flight", // 'flight' | 'descent' | 'landed'
   speed: 0,
   boosting: false,
   introPlayed: false,
@@ -18,6 +20,12 @@ export const useGame = create((set) => ({
   logs: [],
   logCard: null,
   showJournal: false,
+  // landing
+  landState: "none", // 'none' | 'locked' (scan first) | 'ready'
+  heat: 0,
+  fade: 0,
+  liftoffRequested: false,
+  landedBefore: false,
   setPhase: (phase) => set({ phase }),
   setSpeed: (speed) => set({ speed }),
   setBoosting: (boosting) => set({ boosting }),
@@ -59,9 +67,10 @@ export function completeScan(planet) {
   const s = useGame.getState();
   if (s.scanned[planet.id]) return;
   const entry = scanLog(planet);
+  const scanned = { ...s.scanned, [planet.id]: true };
 
   useGame.setState({
-    scanned: { ...s.scanned, [planet.id]: true },
+    scanned,
     logs: [...s.logs, entry],
     logCard: entry,
   });
@@ -85,5 +94,10 @@ export function completeScan(planet) {
       ],
       2500,
     );
+  }
+
+  // Whole system surveyed
+  if (Object.keys(scanned).length === SYSTEM.planets.length) {
+    playTransmissions(surveyTransmissions(), 4000);
   }
 }

@@ -2,16 +2,31 @@ import { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useControls } from "./useControls";
-import { useGame } from "./store";
-import { SHIP_START } from "./systemGen";
+import { useGame, playTransmissions } from "./store";
+import { SHIP_START, SYSTEM, planetPos } from "./systemGen";
 import { mouse } from "./input";
-import { setEngine, boostWhoosh } from "./audio";
+import {
+  setEngine,
+  boostWhoosh,
+  setReentry,
+  descentStart,
+  touchdown,
+} from "./audio";
+import { descentTransmissions, landingTransmissions } from "./lore";
 import EngineTrail from "./EngineTrail";
+
+const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
+const LAND_RANGE = 450; // metres from the planet's surface
 
 const CAM_OFFSET = new THREE.Vector3(0, 2.2, 9);
 const _desired = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _up = new THREE.Vector3();
+const _pos = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const Y = new THREE.Vector3(0, 1, 0);
 
 const MAX_SPEED = 120;
 const BOOST_SPEED = 400;
@@ -21,10 +36,25 @@ const MOUSE_SENS = 0.0022; // raise for faster turning
 const INVERT_Y = false; // true = mouse up pitches nose down (flight-stick style)
 const STRAFE_SPEED = 35;
 
+function chaseCam(cam, ship, dt, rate = 6) {
+  ship.updateMatrixWorld();
+  _desired.copy(CAM_OFFSET);
+  ship.localToWorld(_desired);
+  cam.position.lerp(_desired, 1 - Math.exp(-rate * dt));
+  _up.set(0, 1, 0).applyQuaternion(ship.quaternion);
+  cam.up.copy(_up);
+  _look.set(0, 0, -20);
+  ship.localToWorld(_look);
+  cam.lookAt(_look);
+}
+
 export default function Ship() {
   const ref = useRef();
+  const plasma = useRef();
   const speed = useRef(0);
   const wasBoost = useRef(false);
+  const lastHeat = useRef(0);
+  const lastFade = useRef(0);
   const keys = useControls();
 
   // Start by facing the sun
@@ -41,7 +71,7 @@ export default function Ship() {
     const dt = Math.min(delta, 0.05);
     const ship = ref.current;
     const cam = state.camera;
-    const { phase, setSpeed, setBoosting } = useGame.getState();
+    const S = useGame.getState();
     const k = keys.current;
 
     // Read and clear mouse movement
@@ -50,8 +80,8 @@ export default function Ship() {
     mouse.dx = 0;
     mouse.dy = 0;
 
-    // ---------- MENU: slow cinematic orbit ----------
-    if (phase === "menu") {
+    // ---------- MENU / PAUSED: slow cinematic orbit ----------
+    if (S.phase === "menu") {
       const t = state.clock.elapsedTime * 0.12;
       _desired.set(
         ship.position.x + Math.sin(t) * 10,
@@ -63,18 +93,121 @@ export default function Ship() {
       cam.lookAt(ship.position);
       cam.fov = THREE.MathUtils.lerp(cam.fov, BASE_FOV, 1 - Math.exp(-4 * dt));
       cam.updateProjectionMatrix();
-      setBoosting(false);
+      S.setBoosting(false);
       setEngine(0, false, false);
+      setReentry(0);
       wasBoost.current = false;
       return;
     }
 
-    // ---------- PLAYING ----------
-    // Mouse aims the ship
+    // ---------- LANDED: waiting on the touchdown screen ----------
+    if (S.mode === "landed") {
+      setEngine(0, false, false);
+      setReentry(0);
+      if (S.liftoffRequested) {
+        planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+        _dir.set(0.5, 0.45, 0.74).normalize();
+        ship.position.copy(_pos).addScaledVector(_dir, ANCHOR.radius + 180);
+        _m.lookAt(ship.position, _pos, Y);
+        ship.quaternion.setFromRotationMatrix(_m);
+        ship.updateMatrixWorld();
+        speed.current = 0;
+        _desired.copy(CAM_OFFSET);
+        ship.localToWorld(_desired);
+        cam.position.copy(_desired);
+        cam.fov = BASE_FOV;
+        cam.updateProjectionMatrix();
+        useGame.setState({
+          mode: "flight",
+          liftoffRequested: false,
+          heat: 0,
+          fade: 0,
+          speed: 0,
+        });
+      }
+      return;
+    }
+
+    // ---------- DESCENT: autopilot to the surface ----------
+    if (S.mode === "descent") {
+      planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+      _dir.copy(_pos).sub(ship.position);
+      const surf = _dir.length() - ANCHOR.radius;
+      _dir.normalize();
+
+      // Point the nose at the planet
+      _m.lookAt(ship.position, _pos, Y);
+      _q.setFromRotationMatrix(_m);
+      ship.quaternion.slerp(_q, 1 - Math.exp(-2.5 * dt));
+
+      // Slow down as we get closer
+      const target = Math.max(9, surf * 0.35);
+      speed.current += (target - speed.current) * (1 - Math.exp(-1.5 * dt));
+      speed.current = Math.min(speed.current, Math.max(9, surf * 0.8));
+      ship.position.addScaledVector(_dir, speed.current * dt);
+
+      const heat = THREE.MathUtils.smoothstep(120 - surf, 0, 110);
+      const fade = THREE.MathUtils.smoothstep(18 - surf, 0, 12);
+
+      setReentry(heat);
+      setEngine(0.15 + heat * 0.2, false, true);
+      S.setSpeed(Math.round(speed.current));
+
+      // Plasma shell on the nose
+      if (plasma.current) {
+        plasma.current.material.opacity = heat * 0.75;
+        plasma.current.scale.setScalar(1 + heat * 0.7);
+      }
+
+      // Update the UI only when values change noticeably
+      const h = Math.round(heat * 50) / 50;
+      if (h !== lastHeat.current) {
+        lastHeat.current = h;
+        useGame.setState({ heat: h });
+      }
+      const f = Math.round(fade * 50) / 50;
+      if (f !== lastFade.current) {
+        lastFade.current = f;
+        useGame.setState({ fade: f });
+      }
+
+      chaseCam(cam, ship, dt, 8);
+      cam.position.x += (Math.random() - 0.5) * 0.35 * heat;
+      cam.position.y += (Math.random() - 0.5) * 0.35 * heat;
+      cam.position.z += (Math.random() - 0.5) * 0.35 * heat;
+      cam.fov = THREE.MathUtils.lerp(
+        cam.fov,
+        BASE_FOV + 14 * heat,
+        1 - Math.exp(-4 * dt),
+      );
+      cam.updateProjectionMatrix();
+
+      // Touchdown
+      if (surf <= 6) {
+        speed.current = 0;
+        if (plasma.current) plasma.current.material.opacity = 0;
+        lastHeat.current = 0;
+        lastFade.current = 0;
+        setReentry(0);
+        touchdown();
+        const first = !S.landedBefore;
+        useGame.setState({
+          mode: "landed",
+          fade: 0,
+          heat: 0,
+          speed: 0,
+          landedBefore: true,
+        });
+        if (document.pointerLockElement) document.exitPointerLock();
+        if (first) playTransmissions(landingTransmissions(ANCHOR), 2500);
+      }
+      return;
+    }
+
+    // ---------- FLIGHT ----------
     ship.rotateY(-mdx * MOUSE_SENS);
     ship.rotateX(-mdy * MOUSE_SENS * (INVERT_Y ? -1 : 1));
 
-    // Keyboard: Q/E roll, arrow keys as backup aim
     const turn = 1.3 * dt;
     if (k.KeyQ) ship.rotateZ(turn);
     if (k.KeyE) ship.rotateZ(-turn);
@@ -83,11 +216,9 @@ export default function Ship() {
     if (k.ArrowUp) ship.rotateX(turn);
     if (k.ArrowDown) ship.rotateX(-turn);
 
-    // A/D strafe
     if (k.KeyA) ship.translateX(-STRAFE_SPEED * dt);
     if (k.KeyD) ship.translateX(STRAFE_SPEED * dt);
 
-    // Thrust
     const shift = k.ShiftLeft || k.ShiftRight;
     const max = shift ? BOOST_SPEED : MAX_SPEED;
     if (k.KeyW) speed.current += (shift ? 140 : 50) * dt;
@@ -96,25 +227,31 @@ export default function Ship() {
     speed.current = THREE.MathUtils.clamp(speed.current, 0, max);
 
     ship.translateZ(-speed.current * dt);
-    setSpeed(Math.round(speed.current));
+    S.setSpeed(Math.round(speed.current));
 
     const boostingNow = !!shift && !!k.KeyW && speed.current > MAX_SPEED;
-    setBoosting(boostingNow);
+    S.setBoosting(boostingNow);
     if (boostingNow && !wasBoost.current) boostWhoosh();
     wasBoost.current = boostingNow;
     setEngine(speed.current / BOOST_SPEED, boostingNow, true);
+    setReentry(0);
 
-    // Chase camera
-    _desired.copy(CAM_OFFSET);
-    ship.localToWorld(_desired);
-    cam.position.lerp(_desired, 1 - Math.exp(-6 * dt));
-    _up.set(0, 1, 0).applyQuaternion(ship.quaternion);
-    cam.up.copy(_up);
-    _look.set(0, 0, -20);
-    ship.localToWorld(_look);
-    cam.lookAt(_look);
+    // Landing availability near the signal planet
+    planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+    const surfA = ship.position.distanceTo(_pos) - ANCHOR.radius;
+    const next =
+      surfA < LAND_RANGE ? (S.scanned[ANCHOR.id] ? "ready" : "locked") : "none";
+    if (next !== S.landState) useGame.setState({ landState: next });
 
-    // FOV kick when boosting
+    if (k.KeyG && next === "ready") {
+      useGame.setState({ mode: "descent", landState: "none" });
+      descentStart();
+      playTransmissions(descentTransmissions(), 300);
+      return;
+    }
+
+    chaseCam(cam, ship, dt, 6);
+
     const targetFov = speed.current > MAX_SPEED ? BOOST_FOV : BASE_FOV;
     cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-4 * dt));
     cam.updateProjectionMatrix();
@@ -149,6 +286,19 @@ export default function Ship() {
           intensity={8}
           distance={12}
         />
+
+        {/* Re-entry plasma shell */}
+        <mesh ref={plasma} position={[0, 0, -2.2]}>
+          <sphereGeometry args={[1.6, 24, 24]} />
+          <meshBasicMaterial
+            color="#ff7a2a"
+            transparent
+            opacity={0}
+            toneMapped={false}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
       </group>
       <EngineTrail target={ref} speedRef={speed} />
     </>
