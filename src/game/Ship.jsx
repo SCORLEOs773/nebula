@@ -1,17 +1,18 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useControls } from "./useControls";
 import { useGame } from "./store";
 import EngineTrail from "./EngineTrail";
+import { SHIP_START } from "./systemGen";
 
 const CAM_OFFSET = new THREE.Vector3(0, 2.2, 9);
 const _desired = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _up = new THREE.Vector3();
 
-const MAX_SPEED = 80;
-const BOOST_SPEED = 220;
+const MAX_SPEED = 120;
+const BOOST_SPEED = 400;
 const BASE_FOV = 70;
 const BOOST_FOV = 88;
 
@@ -19,6 +20,15 @@ export default function Ship() {
   const ref = useRef();
   const speed = useRef(0);
   const keys = useControls();
+  // Start by facing the sun
+  useEffect(() => {
+    const m = new THREE.Matrix4().lookAt(
+      new THREE.Vector3(...SHIP_START),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 1, 0),
+    );
+    ref.current.quaternion.setFromRotationMatrix(m);
+  }, []);
 
   useFrame((state, dt) => {
     const ship = ref.current;
@@ -54,7 +64,7 @@ export default function Ship() {
 
     const shift = k.ShiftLeft || k.ShiftRight;
     const max = shift ? BOOST_SPEED : MAX_SPEED;
-    if (k.KeyW) speed.current += (shift ? 90 : 40) * dt;
+    if (k.KeyW) speed.current += (shift ? 140 : 50) * dt;
     if (k.KeyS) speed.current -= 60 * dt;
     if (!k.KeyW && !k.KeyS) speed.current *= 1 - 0.15 * dt;
     speed.current = THREE.MathUtils.clamp(speed.current, 0, max);
@@ -81,7 +91,7 @@ export default function Ship() {
 
   return (
     <>
-      <group ref={ref} position={[0, 0, 600]}>
+      <group ref={ref} position={SHIP_START}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <coneGeometry args={[0.8, 4, 8]} />
           <meshStandardMaterial

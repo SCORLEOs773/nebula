@@ -5,6 +5,7 @@ export default function HUD() {
   const speed = useGame((s) => s.speed);
   const boosting = useGame((s) => s.boosting);
   const phase = useGame((s) => s.phase);
+  const objective = useGame((s) => s.objective);
   const setPhase = useGame((s) => s.setPhase);
 
   useEffect(() => {
@@ -19,7 +20,6 @@ export default function HUD() {
 
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none" }}>
-      {/* Boost vignette */}
       <div
         style={{
           position: "absolute",
@@ -65,6 +65,14 @@ export default function HUD() {
       >
         W/S thrust · A/D yaw · ↑/↓ pitch · Q/E roll · Shift boost · Esc menu
       </div>
+      {objective && (
+        <div style={{ position: "absolute", top: 70, left: 24 }}>
+          <div style={{ fontSize: 11, letterSpacing: 4, color: "#ffb347" }}>
+            OBJECTIVE
+          </div>
+          <div style={{ fontSize: 15, marginTop: 4 }}>{objective}</div>
+        </div>
+      )}
     </div>
   );
 }

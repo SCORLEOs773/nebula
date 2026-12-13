@@ -16,3 +16,6 @@ Hosted on Cloudflare Pages (backend, if any, on Workers).
 - Update PROJECT_STATE.md after completing significant features.
 - The user is not an experienced developer: give full file paths and complete
   copy-paste code, and say exactly where each file goes.
+- LORE: Read LORE.md before writing any story content. Never contradict canon.
+  All in-game story text goes in src/game/lore.js, never hardcoded in components.
+  Every new feature should ask: how does this deliver story to the player?
