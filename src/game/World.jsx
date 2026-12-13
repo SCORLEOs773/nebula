@@ -19,7 +19,7 @@ export default function World() {
       <group position={[-1800, 400, -2500]}>
         <mesh>
           <sphereGeometry args={[250, 48, 48]} />
-          <meshBasicMaterial color="#ffd27a" />
+          <meshBasicMaterial color="#ffd27a" toneMapped={false} />
         </mesh>
         <pointLight intensity={3} distance={0} decay={0} color="#fff1d6" />
       </group>
