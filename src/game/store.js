@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { radioOpen, radioClose, scanComplete } from "./audio";
+import { scanLog } from "./lore";
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' | 'playing'
@@ -7,27 +9,81 @@ export const useGame = create((set) => ({
   introPlayed: false,
   transmission: null,
   objective: null,
+  mouseCaptured: false,
+  muted: false,
+  // scanning
+  lockedId: null,
+  scanPct: 0,
+  scanned: {},
+  logs: [],
+  logCard: null,
+  showJournal: false,
   setPhase: (phase) => set({ phase }),
   setSpeed: (speed) => set({ speed }),
   setBoosting: (boosting) => set({ boosting }),
 }));
 
-// ---- Transmission sequencer ----
-let token = 0;
+// ---------- Transmission queue ----------
+// Lines play one after another. New batches wait their turn, and nothing plays while paused.
+const queue = [];
+let running = false;
+let counter = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function playTransmissions(lines) {
-  const my = ++token;
-  let t = 1500;
-  lines.forEach((line, i) => {
-    setTimeout(() => {
-      if (my !== token) return;
-      useGame.setState({ transmission: { ...line, id: `${my}-${i}` } });
+export function playTransmissions(lines, delay = 1500) {
+  queue.push({ lines, delay });
+  if (!running) run();
+}
+
+async function run() {
+  running = true;
+  while (queue.length) {
+    const { lines, delay } = queue.shift();
+    await wait(delay);
+    for (const line of lines) {
+      while (useGame.getState().phase !== "playing") await wait(400);
+      useGame.setState({ transmission: { ...line, id: ++counter } });
+      radioOpen(line.speaker);
       if (line.objective) useGame.setState({ objective: line.objective });
-    }, t);
-    t += line.duration;
-    setTimeout(() => {
-      if (my === token) useGame.setState({ transmission: null });
-    }, t);
-    t += 800;
+      await wait(line.duration);
+      useGame.setState({ transmission: null });
+      radioClose();
+      await wait(800);
+    }
+  }
+  running = false;
+}
+
+// ---------- Scan completion ----------
+export function completeScan(planet) {
+  const s = useGame.getState();
+  if (s.scanned[planet.id]) return;
+  const entry = scanLog(planet);
+
+  useGame.setState({
+    scanned: { ...s.scanned, [planet.id]: true },
+    logs: [...s.logs, entry],
+    logCard: entry,
   });
+  scanComplete();
+
+  setTimeout(() => {
+    if (useGame.getState().logCard?.id === entry.id)
+      useGame.setState({ logCard: null });
+  }, 14000);
+
+  if (entry.transmissions) {
+    playTransmissions(entry.transmissions, 2500);
+  } else if (s.logs.length === 0) {
+    playTransmissions(
+      [
+        {
+          speaker: "SHIP",
+          text: "Scan logged to your journal. Press J to review it at any time.",
+          duration: 5000,
+        },
+      ],
+      2500,
+    );
+  }
 }

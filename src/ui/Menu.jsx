@@ -1,9 +1,19 @@
 import { useGame } from "../game/store";
+import { initAudio, uiClick, uiHover } from "../game/audio";
+import { requestMouseCapture } from "../game/input";
 
 export default function Menu() {
   const phase = useGame((s) => s.phase);
+  const introPlayed = useGame((s) => s.introPlayed);
   const setPhase = useGame((s) => s.setPhase);
   const visible = phase === "menu";
+
+  const start = () => {
+    initAudio();
+    uiClick();
+    requestMouseCapture();
+    setPhase("playing");
+  };
 
   return (
     <div
@@ -37,7 +47,12 @@ export default function Menu() {
         NEBULA
       </h1>
       <button
-        onClick={() => setPhase("playing")}
+        onClick={start}
+        onMouseEnter={(e) => {
+          uiHover();
+          e.currentTarget.style.background = "rgba(90,209,255,0.15)";
+        }}
+        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
         style={{
           background: "transparent",
           color: "#cfe8ff",
@@ -48,13 +63,24 @@ export default function Menu() {
           cursor: "pointer",
           boxShadow: "0 0 20px rgba(90,209,255,0.25)",
         }}
-        onMouseEnter={(e) =>
-          (e.currentTarget.style.background = "rgba(90,209,255,0.15)")
-        }
-        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
       >
-        BEGIN TRANSMISSION
+        {introPlayed ? "RESUME" : "BEGIN TRANSMISSION"}
       </button>
+      <div
+        style={{
+          marginTop: 36,
+          fontSize: 12,
+          opacity: 0.5,
+          lineHeight: 1.9,
+          letterSpacing: 1,
+        }}
+      >
+        Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost
+        <br />
+        F scan · J journal · M mute · Esc pause
+        <br />
+        🎧 Headphones recommended
+      </div>
     </div>
   );
 }

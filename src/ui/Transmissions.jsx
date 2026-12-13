@@ -1,19 +1,18 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/store";
 import { SPEAKERS } from "../game/lore";
+import { typeTick } from "../game/audio";
 
 function Typed({ text }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     setN(0);
+    let i = 0;
     const id = setInterval(() => {
-      setN((v) => {
-        if (v >= text.length) {
-          clearInterval(id);
-          return v;
-        }
-        return v + 1;
-      });
+      i++;
+      setN(i);
+      if (i % 2 === 0) typeTick();
+      if (i >= text.length) clearInterval(id);
     }, 28);
     return () => clearInterval(id);
   }, [text]);

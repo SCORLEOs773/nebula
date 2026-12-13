@@ -160,3 +160,9 @@ function generateSystem(seed) {
 }
 
 export const SYSTEM = generateSystem(SYSTEM_SEED);
+
+// Shared by Planet rendering and the scanner, so both agree where a planet is.
+export function planetPos(p, t, out) {
+  const a = p.angle + t * p.orbitSpeed;
+  return out.set(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit);
+}

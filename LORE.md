@@ -13,6 +13,12 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - The player is the pilot sent to investigate.
 - Vesper system: 1 sun, 5 planets. The MERIDIAN beacon broadcasts from planet index 2 (the "anchor").
 - An unknown voice tells the player: "Do not trust the quiet."
+- The MERIDIAN beacon's timestamp reads TODAY, though MERIDIAN vanished 47 years ago.
+- The beacon originates from a non-human structure on the anchor planet.
+- Authority records say MERIDIAN's recorder was sealed, so the recording should not exist. Control is surprised, but may be hiding more.
+- The unknown voice: "It was never a distress call. It is a door."
+- Vesper planet hooks: geometric scoring in the crust (older than the climate); a dead-radio world; debris with Authority hull coatings from 3 UNLISTED vessels (the Authority is hiding losses); a pulse every 47 seconds from below a planet.
+- The number 47 is a recurring motif. Use it sparingly.
 
 ## The central question
 
