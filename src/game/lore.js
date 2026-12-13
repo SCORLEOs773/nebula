@@ -7,11 +7,11 @@ export const SPEAKERS = {
   UNKNOWN: { label: "▒ UNKNOWN SIGNAL ▒", color: "#ffb347", glitch: true },
 };
 
-export function introTransmissions() {
+export function introTransmissions(name = "Pilot") {
   return [
     {
       speaker: "CONTROL",
-      text: "Pilot, you are clear to proceed. Thirty-one systems have gone silent. You are the first to follow a signal instead of fleeing it.",
+      text: `Pilot ${name}, you are clear to proceed. Thirty-one systems have gone silent. You are the first to follow a signal instead of fleeing it.`,
       duration: 7000,
     },
     {
@@ -27,7 +27,7 @@ export function introTransmissions() {
     },
     {
       speaker: "UNKNOWN",
-      text: "Pilot. We have been waiting for you. Do not trust the quiet.",
+      text: `${name}. We have been waiting for you. Do not trust the quiet.`,
       duration: 6000,
     },
   ];
@@ -108,7 +108,7 @@ export function descentTransmissions() {
   ];
 }
 
-export function landingTransmissions(p) {
+export function landingTransmissions(p, name = "Pilot") {
   return [
     {
       speaker: "SHIP",
@@ -118,7 +118,7 @@ export function landingTransmissions(p) {
     },
     {
       speaker: "UNKNOWN",
-      text: "The door is open, pilot. Take your time. It has waited longer.",
+      text: `The door is open, ${name}. Take your time. It has waited longer.`,
       duration: 6000,
     },
   ];

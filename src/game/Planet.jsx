@@ -1,7 +1,7 @@
 import { useRef, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { PLANET_TYPES } from "./systemGen";
+import { PLANET_TYPES, planetPos } from "./systemGen";
 import { makePlanetTexture } from "./planetTexture";
 import Atmosphere from "./Atmosphere";
 import { useGame } from "./store";
@@ -24,8 +24,7 @@ export default function Planet({ planet: p }) {
   const scanned = useGame((s) => !!s.scanned[p.id]);
 
   useFrame((state, dt) => {
-    const a = p.angle + state.clock.elapsedTime * p.orbitSpeed;
-    group.current.position.set(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit);
+    planetPos(p, state.clock.elapsedTime, group.current.position);
     body.current.rotation.y += p.spin * dt;
 
     const d =

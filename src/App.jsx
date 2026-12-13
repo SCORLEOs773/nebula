@@ -8,10 +8,13 @@ import HUD from "./ui/HUD";
 import Menu from "./ui/Menu";
 import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
+import Toast from "./ui/Toast";
+import Profile from "./ui/Profile";
 import { useGame, playTransmissions } from "./game/store";
 import { introTransmissions } from "./game/lore";
 import { setupInput } from "./game/input";
 import { initAudio } from "./game/audio";
+import { saveGame } from "./game/save";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
@@ -29,12 +32,45 @@ export default function App() {
     };
   }, []);
 
+  // Autosave: every 10s, on every milestone, and when the tab closes
+  useEffect(() => {
+    const tick = setInterval(() => {
+      const s = useGame.getState();
+      if (s.phase === "playing" && s.playerName)
+        useGame.setState({ playSeconds: s.playSeconds + 10 });
+      saveGame();
+    }, 10000);
+
+    let prev = "";
+    const unsub = useGame.subscribe((s) => {
+      const sig = [
+        s.phase,
+        s.mode,
+        Object.keys(s.scanned).length,
+        Object.keys(s.achievements).length,
+        s.objective,
+      ].join("|");
+      if (sig !== prev) {
+        prev = sig;
+        saveGame();
+      }
+    });
+
+    const onLeave = () => saveGame();
+    window.addEventListener("beforeunload", onLeave);
+    return () => {
+      clearInterval(tick);
+      unsub();
+      window.removeEventListener("beforeunload", onLeave);
+    };
+  }, []);
+
   // The opening story beat plays once, the first time the player begins.
   useEffect(() => {
     const s = useGame.getState();
     if (phase === "playing" && !s.introPlayed) {
       useGame.setState({ introPlayed: true });
-      playTransmissions(introTransmissions());
+      playTransmissions(introTransmissions(s.playerName || "Pilot"));
     }
   }, [phase]);
 
@@ -53,6 +89,8 @@ export default function App() {
       <HUD />
       <Transmissions />
       <ScanLog />
+      <Toast />
+      <Profile />
       <Menu />
     </>
   );

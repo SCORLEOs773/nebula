@@ -16,9 +16,12 @@
 - System survey counter on HUD, survey-complete transmission
 - Landing: G near scanned signal planet -> autopilot descent (Ship.jsx), plasma shell, heat vignette, re-entry audio, whiteout, touchdown screen with LIFT OFF
 - store.mode: 'flight' | 'descent' | 'landed'
+- Player name entry (Menu.jsx), shown in corner profile (ui/Profile.jsx) and used by lore
+- Save/load (save.js): autosave, Continue / New Game, restores orbits and ship pose
+- Achievements (achievements.js, store.unlock, ui/Toast.jsx): first_scan, boost, signal_found, touchdown, cartographer
 
 ## Next three tasks
 
-1. Save/load (localStorage): scans, logs, objective, ship position
-2. Surface scene on the signal planet: terrain, first-person walking
-3. The MERIDIAN structure: first story location
+1. Surface scene on the signal planet: terrain, first-person walking, ship parked behind you
+2. The MERIDIAN structure: first story location, first physical lore (wreck, logs)
+3. Surface scanning/collecting, then ship upgrades (progression loop)

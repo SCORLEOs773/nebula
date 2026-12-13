@@ -22,6 +22,7 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - Planet names are unknown until scanned. The beacon planet is only announced as "the third planet" until its scan.
 - On touchdown the ship reports that nothing else is transmitting anywhere. The unknown voice: "The door is open, pilot. Take your time. It has waited longer."
 - Completing the survey of all five worlds: Control says every world carries a fragment of one story, and that something was here long before MERIDIAN.
+- The player has a name (chosen at New Game). The unknown voice addresses them by name. This reinforces "a message addressed specifically to the player". Use sparingly for maximum effect.
 
 ## The central question
 

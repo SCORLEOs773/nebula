@@ -7,6 +7,7 @@ export function useControls() {
 
   useEffect(() => {
     const down = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;
       if (BLOCKED.includes(e.code)) e.preventDefault();
       keys.current[e.code] = true;
     };

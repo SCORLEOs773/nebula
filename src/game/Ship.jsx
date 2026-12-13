@@ -2,7 +2,8 @@ import { useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useControls } from "./useControls";
-import { useGame, playTransmissions } from "./store";
+import { useGame, playTransmissions, unlock } from "./store";
+import { shipPose } from "./save";
 import { SHIP_START, SYSTEM, planetPos } from "./systemGen";
 import { mouse } from "./input";
 import {
@@ -79,6 +80,22 @@ export default function Ship() {
     const mdy = Math.max(-200, Math.min(200, mouse.dy));
     mouse.dx = 0;
     mouse.dy = 0;
+    // A loaded save moves the ship to where you left it
+    if (shipPose.pending) {
+      const p = shipPose.pending;
+      ship.position.fromArray(p.pos);
+      ship.quaternion.fromArray(p.quat);
+      ship.updateMatrixWorld();
+      speed.current = 0;
+      _desired.copy(CAM_OFFSET);
+      ship.localToWorld(_desired);
+      cam.position.copy(_desired);
+      shipPose.pending = null;
+    }
+    // Record the live pose for the autosave
+    shipPose.t = state.clock.elapsedTime;
+    ship.position.toArray(shipPose.pos);
+    ship.quaternion.toArray(shipPose.quat);
 
     // ---------- MENU / PAUSED: slow cinematic orbit ----------
     if (S.phase === "menu") {
@@ -152,6 +169,7 @@ export default function Ship() {
       setReentry(heat);
       setEngine(0.15 + heat * 0.2, false, true);
       S.setSpeed(Math.round(speed.current));
+      if (speed.current > 380) unlock("boost");
 
       // Plasma shell on the nose
       if (plasma.current) {
@@ -190,6 +208,7 @@ export default function Ship() {
         lastFade.current = 0;
         setReentry(0);
         touchdown();
+        unlock("touchdown");
         const first = !S.landedBefore;
         useGame.setState({
           mode: "landed",
@@ -199,7 +218,11 @@ export default function Ship() {
           landedBefore: true,
         });
         if (document.pointerLockElement) document.exitPointerLock();
-        if (first) playTransmissions(landingTransmissions(ANCHOR), 2500);
+        if (first)
+          playTransmissions(
+            landingTransmissions(ANCHOR, S.playerName || "Pilot"),
+            2500,
+          );
       }
       return;
     }

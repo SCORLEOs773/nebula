@@ -413,3 +413,11 @@ export function touchdown() {
   burst(0.5, 200, 0.8, 0.25);
   blip(261.63, 1.6, { type: "triangle", gain: 0.06, delay: 0.6, rev: true });
 }
+
+// ---------- Achievements ----------
+export function achievementChime() {
+  [659.25, 783.99, 987.77, 1318.5].forEach((f, i) =>
+    blip(f, 0.6, { gain: 0.07, delay: 0.5 + i * 0.09, rev: true }),
+  );
+  blip(196, 1.5, { type: "triangle", gain: 0.07, delay: 0.5, rev: true });
+}

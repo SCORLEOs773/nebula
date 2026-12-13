@@ -8,3 +8,7 @@
 - Planet names/types are hidden until scanned, to reward scanning and keep story reveals earned.
 - Landing = autopilot cinematic (mode: 'descent') ending in a 'landed' screen. Surface scene arrives in Step 6.
 - Game modes live in store.mode ('flight' | 'descent' | 'landed'), separate from store.phase ('menu' | 'playing').
+- Saves use localStorage key "nebula-save-v1" (per browser/device). Cloud saves via Cloudflare Workers + KV are a future option.
+- Orbits use a shared time offset (timeRef in systemGen.js) so a loaded save restores planet positions.
+- Autosave every 10s + on milestones; never saves empty state or mid-descent.
+- Saves store a "v" field for future migration.

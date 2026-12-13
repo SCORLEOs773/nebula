@@ -1,10 +1,15 @@
 import { create } from "zustand";
-import { radioOpen, radioClose, scanComplete } from "./audio";
+import { radioOpen, radioClose, scanComplete, achievementChime } from "./audio";
 import { scanLog, surveyTransmissions } from "./lore";
 import { SYSTEM } from "./systemGen";
+import { ACHIEVEMENTS } from "./achievements";
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' | 'playing'
+  playerName: "",
+  playSeconds: 0,
+  achievements: {},
+  toasts: [],
   mode: "flight", // 'flight' | 'descent' | 'landed'
   speed: 0,
   boosting: false,
@@ -75,6 +80,10 @@ export function completeScan(planet) {
     logCard: entry,
   });
   scanComplete();
+  unlock("first_scan");
+  if (planet.anchor) unlock("signal_found");
+  if (Object.keys(scanned).length === SYSTEM.planets.length)
+    unlock("cartographer");
 
   setTimeout(() => {
     if (useGame.getState().logCard?.id === entry.id)
@@ -100,4 +109,16 @@ export function completeScan(planet) {
   if (Object.keys(scanned).length === SYSTEM.planets.length) {
     playTransmissions(surveyTransmissions(), 4000);
   }
+}
+
+// ---------- Achievements ----------
+export function unlock(id) {
+  const s = useGame.getState();
+  const a = ACHIEVEMENTS[id];
+  if (!a || s.achievements[id]) return;
+  useGame.setState({
+    achievements: { ...s.achievements, [id]: Date.now() },
+    toasts: [...s.toasts, { id, ...a }],
+  });
+  achievementChime();
 }

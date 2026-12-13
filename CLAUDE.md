@@ -19,3 +19,7 @@ Hosted on Cloudflare Pages (backend, if any, on Workers).
 - LORE: Read LORE.md before writing any story content. Never contradict canon.
   All in-game story text goes in src/game/lore.js, never hardcoded in components.
   Every new feature should ask: how does this deliver story to the player?
+- PLAYER EXPERIENCE: Every feature must give the player a reason to continue: a visible
+  goal, a reward moment (sound + toast/log), or a new question. Add milestones to
+  src/game/achievements.js. Lore is APPROVED (no more DRAFT status) unless the owner says otherwise.
+- SAVE: Anything new that must persist goes into saveGame()/loadGame() in src/game/save.js.
