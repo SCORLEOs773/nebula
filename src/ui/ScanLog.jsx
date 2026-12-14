@@ -1,10 +1,32 @@
+import { useState, useEffect } from "react";
 import { useGame } from "../game/store";
+
+const PER = 4;
 
 export default function ScanLog() {
   const phase = useGame((s) => s.phase);
   const card = useGame((s) => s.logCard);
   const logs = useGame((s) => s.logs);
   const showJournal = useGame((s) => s.showJournal);
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(logs.length / PER));
+
+  // Open on the newest page
+  useEffect(() => {
+    if (showJournal) setPage(pages - 1);
+  }, [showJournal]);
+
+  // , and . turn the pages
+  useEffect(() => {
+    if (!showJournal) return;
+    const on = (e) => {
+      if (e.code === "Comma") setPage((p) => Math.max(0, p - 1));
+      if (e.code === "Period") setPage((p) => Math.min(pages - 1, p + 1));
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [showJournal, pages]);
+
   if (phase !== "playing") return null;
 
   return (
@@ -27,7 +49,7 @@ export default function ScanLog() {
           }}
         >
           <div style={{ fontSize: 11, letterSpacing: 4, color: "#9fe3b0" }}>
-            SCAN COMPLETE
+            {card.header || "SCAN COMPLETE"}
           </div>
           <div style={{ fontSize: 16, letterSpacing: 3, margin: "6px 0 2px" }}>
             {card.title}
@@ -65,8 +87,8 @@ export default function ScanLog() {
         >
           <div
             style={{
-              width: "min(660px, 90vw)",
-              maxHeight: "84vh",
+              width: "min(680px, 92vw)",
+              maxHeight: "88vh",
               overflow: "hidden",
               padding: "22px 28px",
               background: "rgba(0,6,18,0.92)",
@@ -81,14 +103,18 @@ export default function ScanLog() {
                 marginBottom: 14,
               }}
             >
-              JOURNAL <span style={{ opacity: 0.5 }}>· J to close</span>
+              JOURNAL{" "}
+              <span style={{ opacity: 0.5 }}>
+                · PAGE {Math.min(page + 1, pages)}/{pages} · , and . turn pages
+                · J closes
+              </span>
             </div>
             {logs.length === 0 && (
               <div style={{ opacity: 0.6, fontSize: 14 }}>
                 No entries yet. Aim at a planet and hold F to scan it.
               </div>
             )}
-            {logs.slice(-5).map((l) => (
+            {logs.slice(page * PER, page * PER + PER).map((l) => (
               <div key={l.id} style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 14, letterSpacing: 3 }}>
                   {l.title}{" "}

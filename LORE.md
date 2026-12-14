@@ -23,6 +23,13 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - On touchdown the ship reports that nothing else is transmitting anywhere. The unknown voice: "The door is open, pilot. Take your time. It has waited longer."
 - Completing the survey of all five worlds: Control says every world carries a fragment of one story, and that something was here long before MERIDIAN.
 - The player has a name (chosen at New Game). The unknown voice addresses them by name. This reinforces "a message addressed specifically to the player". Use sparingly for maximum effect.
+- The star is Vesper (G-type yellow dwarf). The system is named after its star: Vesper System. Planets carry designations (Vesper I to V) plus their own names.
+- The signal planet's surface: a flat plain ringed by mountains. The MERIDIAN wreck lies on it, with an amber beacon. A non-human structure ("the door", a ring) stands 470 m beyond, emitting a beam. It pulses once every 47 seconds.
+- MERIDIAN crew: Captain Varga, Navigator Okafor, Engineer Reyes, Medic Tam. Their five data fragments are scattered on the plain. Day 4: Reyes walked through the door. Day 6: Varga sealed the recorder.
+- Varga's warning: the voice will use your name and sound like someone who loves you. Do not answer it. Control says the warning was REMOVED from the copy it was given: the Authority is hiding something.
+- The unknown voice calls her frightened, and invites the player to see for themselves. The player must decide who to trust.
+- The door "never forced anyone. It asked, and they went."
+- Nobody on MERIDIAN dreamed after landing. Machines ran perfectly. (Seeds: the Silence is a kind of peace. What does it take?)
 
 ## The central question
 

@@ -14,5 +14,11 @@ export const ACHIEVEMENTS = {
     title: "CARTOGRAPHER",
     text: "You surveyed every world in Vesper.",
   },
+  wreck_found: {
+    title: "WHAT REMAINS",
+    text: "You found the wreck of the MERIDIAN.",
+  },
+  archivist: { title: "ARCHIVIST", text: "You recovered every crew fragment." },
+  threshold: { title: "THRESHOLD", text: "You stood before the door." },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;

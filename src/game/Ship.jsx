@@ -3,9 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useControls } from "./useControls";
 import { useGame, playTransmissions, unlock } from "./store";
-import { shipPose } from "./save";
 import { SHIP_START, SYSTEM, planetPos } from "./systemGen";
 import { mouse } from "./input";
+import { shipPose, surfacePose } from "./save";
 import {
   setEngine,
   boostWhoosh,
@@ -74,12 +74,18 @@ export default function Ship() {
     const cam = state.camera;
     const S = useGame.getState();
     const k = keys.current;
+    const onSurface = S.mode === "surface";
 
-    // Read and clear mouse movement
-    const mdx = Math.max(-200, Math.min(200, mouse.dx));
-    const mdy = Math.max(-200, Math.min(200, mouse.dy));
-    mouse.dx = 0;
-    mouse.dy = 0;
+    // Mouse movement belongs to the player on foot, so only flight reads it here
+    let mdx = 0;
+    let mdy = 0;
+    if (!onSurface) {
+      mdx = Math.max(-200, Math.min(200, mouse.dx));
+      mdy = Math.max(-200, Math.min(200, mouse.dy));
+      mouse.dx = 0;
+      mouse.dy = 0;
+    }
+
     // A loaded save moves the ship to where you left it
     if (shipPose.pending) {
       const p = shipPose.pending;
@@ -97,8 +103,15 @@ export default function Ship() {
     ship.position.toArray(shipPose.pos);
     ship.quaternion.toArray(shipPose.quat);
 
-    // ---------- MENU / PAUSED: slow cinematic orbit ----------
+    ship.visible = !onSurface;
+
+    // ---------- MENU / PAUSED ----------
     if (S.phase === "menu") {
+      S.setBoosting(false);
+      setEngine(0, false, false);
+      setReentry(0);
+      wasBoost.current = false;
+      if (onSurface) return; // the surface scene keeps its own frozen camera
       const t = state.clock.elapsedTime * 0.12;
       _desired.set(
         ship.position.x + Math.sin(t) * 10,
@@ -110,15 +123,11 @@ export default function Ship() {
       cam.lookAt(ship.position);
       cam.fov = THREE.MathUtils.lerp(cam.fov, BASE_FOV, 1 - Math.exp(-4 * dt));
       cam.updateProjectionMatrix();
-      S.setBoosting(false);
-      setEngine(0, false, false);
-      setReentry(0);
-      wasBoost.current = false;
       return;
     }
 
-    // ---------- LANDED: waiting on the touchdown screen ----------
-    if (S.mode === "landed") {
+    // ---------- ON THE SURFACE: Surface.jsx runs the camera ----------
+    if (onSurface) {
       setEngine(0, false, false);
       setReentry(0);
       if (S.liftoffRequested) {
@@ -134,12 +143,15 @@ export default function Ship() {
         cam.position.copy(_desired);
         cam.fov = BASE_FOV;
         cam.updateProjectionMatrix();
+        surfacePose.valid = false;
         useGame.setState({
           mode: "flight",
           liftoffRequested: false,
           heat: 0,
           fade: 0,
           speed: 0,
+          prompt: null,
+          surf: null,
         });
       }
       return;
@@ -152,12 +164,10 @@ export default function Ship() {
       const surf = _dir.length() - ANCHOR.radius;
       _dir.normalize();
 
-      // Point the nose at the planet
       _m.lookAt(ship.position, _pos, Y);
       _q.setFromRotationMatrix(_m);
       ship.quaternion.slerp(_q, 1 - Math.exp(-2.5 * dt));
 
-      // Slow down as we get closer
       const target = Math.max(9, surf * 0.35);
       speed.current += (target - speed.current) * (1 - Math.exp(-1.5 * dt));
       speed.current = Math.min(speed.current, Math.max(9, surf * 0.8));
@@ -169,15 +179,12 @@ export default function Ship() {
       setReentry(heat);
       setEngine(0.15 + heat * 0.2, false, true);
       S.setSpeed(Math.round(speed.current));
-      if (speed.current > 380) unlock("boost");
 
-      // Plasma shell on the nose
       if (plasma.current) {
         plasma.current.material.opacity = heat * 0.75;
         plasma.current.scale.setScalar(1 + heat * 0.7);
       }
 
-      // Update the UI only when values change noticeably
       const h = Math.round(heat * 50) / 50;
       if (h !== lastHeat.current) {
         lastHeat.current = h;
@@ -200,7 +207,7 @@ export default function Ship() {
       );
       cam.updateProjectionMatrix();
 
-      // Touchdown
+      // Touchdown: step out onto the surface
       if (surf <= 6) {
         speed.current = 0;
         if (plasma.current) plasma.current.material.opacity = 0;
@@ -210,14 +217,14 @@ export default function Ship() {
         touchdown();
         unlock("touchdown");
         const first = !S.landedBefore;
+        surfacePose.valid = false;
         useGame.setState({
-          mode: "landed",
+          mode: "surface",
           fade: 0,
           heat: 0,
           speed: 0,
           landedBefore: true,
         });
-        if (document.pointerLockElement) document.exitPointerLock();
         if (first)
           playTransmissions(
             landingTransmissions(ANCHOR, S.playerName || "Pilot"),
@@ -251,6 +258,7 @@ export default function Ship() {
 
     ship.translateZ(-speed.current * dt);
     S.setSpeed(Math.round(speed.current));
+    if (speed.current > 380) unlock("boost");
 
     const boostingNow = !!shift && !!k.KeyW && speed.current > MAX_SPEED;
     S.setBoosting(boostingNow);

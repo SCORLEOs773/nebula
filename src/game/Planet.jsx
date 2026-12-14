@@ -109,7 +109,8 @@ export default function Planet({ planet: p }) {
             {scanned ? p.name.toUpperCase() : "UNKNOWN WORLD"}
           </div>
           <div style={{ fontSize: 11, opacity: 0.65, marginTop: 2 }}>
-            {scanned ? def.label : "Unscanned"} · <span ref={distRef} />
+            {scanned ? `${p.designation} · ${def.label}` : "Unscanned"} ·{" "}
+            <span ref={distRef} />
           </div>
           {p.anchor && (
             <div

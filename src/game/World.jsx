@@ -1,10 +1,11 @@
 import { useRef, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Stars, Line } from "@react-three/drei";
+import { Stars, Line, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { SYSTEM } from "./systemGen";
 import Planet from "./Planet";
 import Atmosphere from "./Atmosphere";
+import { useGame } from "./store";
 
 // Stars stay centered on the camera so they always look infinitely far away.
 function StarField() {
@@ -26,6 +27,13 @@ function StarField() {
 }
 
 function Sun({ radius }) {
+  const labelRef = useRef();
+  useFrame(() => {
+    if (!labelRef.current) return;
+    const S = useGame.getState();
+    labelRef.current.style.opacity =
+      S.phase === "playing" && S.mode === "flight" ? 1 : 0;
+  });
   return (
     <group>
       <mesh>
@@ -34,6 +42,29 @@ function Sun({ radius }) {
       </mesh>
       <Atmosphere radius={radius * 1.18} color="#ffb84d" strength={1.6} />
       <pointLight intensity={2.5} distance={0} decay={0} color="#fff1d6" />
+      <Html
+        position={[0, radius * 1.5, 0]}
+        center
+        zIndexRange={[0, 0]}
+        style={{ pointerEvents: "none" }}
+      >
+        <div
+          ref={labelRef}
+          style={{
+            textAlign: "center",
+            whiteSpace: "nowrap",
+            color: "#ffe2a8",
+            transition: "opacity 0.6s",
+          }}
+        >
+          <div style={{ fontSize: 15, letterSpacing: 6 }}>
+            {SYSTEM.star.name.toUpperCase()}
+          </div>
+          <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>
+            {SYSTEM.star.kind} · {SYSTEM.title}
+          </div>
+        </div>
+      </Html>
     </group>
   );
 }
@@ -60,18 +91,23 @@ function OrbitLine({ radius, highlight }) {
 }
 
 export default function World() {
+  const mode = useGame((s) => s.mode);
+  const inSpace = mode !== "surface";
   return (
     <>
-      <color attach="background" args={["#02030a"]} />
-      <ambientLight intensity={0.15} />
-      <StarField />
-      <Sun radius={SYSTEM.sunRadius} />
-      {SYSTEM.planets.map((p) => (
-        <group key={p.id}>
-          <OrbitLine radius={p.orbit} highlight={p.anchor} />
-          <Planet planet={p} />
-        </group>
-      ))}
+      {inSpace && <color attach="background" args={["#02030a"]} />}
+      {/* Kept mounted (just hidden) while on the surface, so planet textures aren't rebuilt */}
+      <group visible={inSpace}>
+        <ambientLight intensity={0.15} />
+        <StarField />
+        <Sun radius={SYSTEM.sunRadius} />
+        {SYSTEM.planets.map((p) => (
+          <group key={p.id}>
+            <OrbitLine radius={p.orbit} highlight={p.anchor} />
+            <Planet planet={p} />
+          </group>
+        ))}
+      </group>
     </>
   );
 }

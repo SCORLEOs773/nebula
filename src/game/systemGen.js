@@ -127,6 +127,9 @@ const PLAN = [
 
 const ANCHOR_INDEX = 2; // the planet where the lost vessel's beacon is
 
+const STAR = { name: "Vesper", kind: "G-type yellow dwarf", spectral: "G2V" };
+const ROMAN = ["I", "II", "III", "IV", "V"];
+
 function generateSystem(seed) {
   const rand = mulberry32(seed);
   const pool = [...NAMES];
@@ -143,6 +146,7 @@ function generateSystem(seed) {
       id: `p${i}`,
       index: i,
       name,
+      designation: `${STAR.name} ${ROMAN[i]}`,
       type,
       giant,
       radius: giant ? 190 + rand() * 90 : 60 + rand() * 70,
@@ -156,7 +160,14 @@ function generateSystem(seed) {
     };
   });
 
-  return { name: "Vesper", seed, sunRadius: 300, planets };
+  return {
+    name: STAR.name,
+    title: `${STAR.name} System`,
+    star: STAR,
+    seed,
+    sunRadius: 300,
+    planets,
+  };
 }
 
 export const SYSTEM = generateSystem(SYSTEM_SEED);

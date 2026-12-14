@@ -10,6 +10,8 @@ export const shipPose = {
   t: 0,
   pending: null,
 };
+// Surface.jsx writes the on-foot position here.
+export const surfacePose = { x: 0, z: -14, yaw: 0, valid: false };
 
 export function readSave() {
   try {
@@ -46,6 +48,15 @@ export function saveGame() {
         achievements: s.achievements,
         playSeconds: s.playSeconds,
         mode: s.mode,
+        fragments: s.fragments,
+        wreckFound: s.wreckFound,
+        atDoor: s.atDoor,
+        surface: {
+          x: surfacePose.x,
+          z: surfacePose.z,
+          yaw: surfacePose.yaw,
+          valid: surfacePose.valid,
+        },
         pose: { pos: shipPose.pos, quat: shipPose.quat },
         universeTime: shipPose.t + timeRef.offset,
       }),
@@ -64,6 +75,7 @@ export function loadGame() {
   shipPose.pos = [...d.pose.pos];
   shipPose.quat = [...d.pose.quat];
   shipPose.pending = d.pose;
+  if (d.surface) Object.assign(surfacePose, d.surface);
 
   useGame.setState({
     playerName: d.playerName,
@@ -73,8 +85,12 @@ export function loadGame() {
     landedBefore: !!d.landedBefore,
     achievements: d.achievements || {},
     playSeconds: d.playSeconds || 0,
+    fragments: d.fragments || {},
+    wreckFound: !!d.wreckFound,
+    atDoor: !!d.atDoor,
     introPlayed: true,
-    mode: d.mode === "landed" ? "landed" : "flight",
+    // old saves used 'landed' for the touchdown screen
+    mode: d.mode === "surface" || d.mode === "landed" ? "surface" : "flight",
     landState: "none",
     heat: 0,
     fade: 0,
@@ -84,6 +100,8 @@ export function loadGame() {
     transmission: null,
     logCard: null,
     showJournal: false,
+    prompt: null,
+    surf: null,
   });
   return true;
 }

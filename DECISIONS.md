@@ -12,3 +12,8 @@
 - Orbits use a shared time offset (timeRef in systemGen.js) so a loaded save restores planet positions.
 - Autosave every 10s + on milestones; never saves empty state or mid-descent.
 - Saves store a "v" field for future migration.
+- Game modes: 'flight' | 'descent' | 'surface'. The old 'landed' screen is gone; touchdown now leads into the surface scene.
+- Surface scene (Surface.jsx) is a separate small world at its own origin. Space World is kept mounted but hidden, so planet textures are not rebuilt.
+- Surface terrain is one 1700 m heightfield (terrain.js) ringed by mountains, with flat sites for ship/wreck/door. Chunk streaming comes later if we need larger areas.
+- Pause screen is separate from the title screen (Menu.jsx). Title view state never leaks into pause.
+- Star and system are named (STAR in systemGen.js). System name = star name. Planets have designations.

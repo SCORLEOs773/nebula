@@ -4,6 +4,7 @@ import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import World from "./game/World";
 import Ship from "./game/Ship";
 import Scanner from "./game/Scanner";
+import Surface from "./game/Surface";
 import HUD from "./ui/HUD";
 import Menu from "./ui/Menu";
 import Transmissions from "./ui/Transmissions";
@@ -18,6 +19,7 @@ import { saveGame } from "./game/save";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
+  const mode = useGame((s) => s.mode);
 
   // Mouse input + audio unlock (browsers require a click or key first)
   useEffect(() => {
@@ -48,6 +50,9 @@ export default function App() {
         s.mode,
         Object.keys(s.scanned).length,
         Object.keys(s.achievements).length,
+        Object.keys(s.fragments).length,
+        s.wreckFound,
+        s.atDoor,
         s.objective,
       ].join("|");
       if (sig !== prev) {
@@ -82,6 +87,7 @@ export default function App() {
         <World />
         <Ship />
         <Scanner />
+        {mode === "surface" && <Surface />}
         <EffectComposer>
           <Bloom luminanceThreshold={0.7} intensity={1.1} mipmapBlur />
         </EffectComposer>

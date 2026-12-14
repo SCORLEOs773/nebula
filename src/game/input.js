@@ -21,11 +21,10 @@ export function setupInput() {
   };
   const onLock = () => {
     const locked = !!document.pointerLockElement;
-    const st = useGame.getState();
     useGame.setState({ mouseCaptured: locked });
-    // Losing the mouse (Esc) while flying = pause. Not on the landing screen.
-    if (!locked && st.phase === "playing" && st.mode !== "landed") {
-      st.setPhase("menu");
+    // Losing the mouse (Esc) while playing = pause
+    if (!locked && useGame.getState().phase === "playing") {
+      useGame.getState().setPhase("menu");
     }
   };
   window.addEventListener("mousemove", onMove);

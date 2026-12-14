@@ -1,16 +1,31 @@
 import { create } from "zustand";
-import { radioOpen, radioClose, scanComplete, achievementChime } from "./audio";
-import { scanLog, surveyTransmissions } from "./lore";
+import {
+  radioOpen,
+  radioClose,
+  scanComplete,
+  achievementChime,
+  pickupChime,
+} from "./audio";
+import {
+  scanLog,
+  surveyTransmissions,
+  FRAGMENTS,
+  wreckLog,
+  wreckTransmissions,
+  fragmentLog,
+  archiveTransmissions,
+  doorTransmissions,
+} from "./lore";
 import { SYSTEM } from "./systemGen";
 import { ACHIEVEMENTS } from "./achievements";
 
 export const useGame = create((set) => ({
-  phase: "menu", // 'menu' | 'playing'
+  phase: "menu", // 'menu' (title or pause) | 'playing'
+  mode: "flight", // 'flight' | 'descent' | 'surface'
   playerName: "",
   playSeconds: 0,
   achievements: {},
   toasts: [],
-  mode: "flight", // 'flight' | 'descent' | 'landed'
   speed: 0,
   boosting: false,
   introPlayed: false,
@@ -31,6 +46,12 @@ export const useGame = create((set) => ({
   fade: 0,
   liftoffRequested: false,
   landedBefore: false,
+  // surface
+  fragments: {},
+  wreckFound: false,
+  atDoor: false,
+  prompt: null,
+  surf: null,
   setPhase: (phase) => set({ phase }),
   setSpeed: (speed) => set({ speed }),
   setBoosting: (boosting) => set({ boosting }),
@@ -67,6 +88,16 @@ async function run() {
   running = false;
 }
 
+// ---------- Journal entries ----------
+function pushLog(entry, header) {
+  const e = { ...entry, header };
+  useGame.setState((s) => ({ logs: [...s.logs, e], logCard: e }));
+  setTimeout(() => {
+    if (useGame.getState().logCard?.id === e.id)
+      useGame.setState({ logCard: null });
+  }, 14000);
+}
+
 // ---------- Scan completion ----------
 export function completeScan(planet) {
   const s = useGame.getState();
@@ -74,21 +105,13 @@ export function completeScan(planet) {
   const entry = scanLog(planet);
   const scanned = { ...s.scanned, [planet.id]: true };
 
-  useGame.setState({
-    scanned,
-    logs: [...s.logs, entry],
-    logCard: entry,
-  });
+  useGame.setState({ scanned });
+  pushLog(entry, "SCAN COMPLETE");
   scanComplete();
   unlock("first_scan");
   if (planet.anchor) unlock("signal_found");
   if (Object.keys(scanned).length === SYSTEM.planets.length)
     unlock("cartographer");
-
-  setTimeout(() => {
-    if (useGame.getState().logCard?.id === entry.id)
-      useGame.setState({ logCard: null });
-  }, 14000);
 
   if (entry.transmissions) {
     playTransmissions(entry.transmissions, 2500);
@@ -105,10 +128,42 @@ export function completeScan(planet) {
     );
   }
 
-  // Whole system surveyed
   if (Object.keys(scanned).length === SYSTEM.planets.length) {
     playTransmissions(surveyTransmissions(), 4000);
   }
+}
+
+// ---------- Surface discoveries ----------
+export function collectFragment(f) {
+  const s = useGame.getState();
+  if (s.fragments[f.id]) return;
+  const fragments = { ...s.fragments, [f.id]: true };
+  useGame.setState({ fragments });
+  pickupChime();
+  pushLog(fragmentLog(f), "DATA FRAGMENT RECOVERED");
+  if (Object.keys(fragments).length === FRAGMENTS.length) {
+    unlock("archivist");
+    playTransmissions(archiveTransmissions(), 3000);
+  }
+}
+
+export function inspectWreck() {
+  const s = useGame.getState();
+  if (s.wreckFound) return;
+  const name = s.playerName || "Pilot";
+  useGame.setState({ wreckFound: true });
+  unlock("wreck_found");
+  pickupChime();
+  pushLog(wreckLog(), "RECORDER RECOVERED");
+  playTransmissions(wreckTransmissions(name), 2200);
+}
+
+export function reachDoor() {
+  const s = useGame.getState();
+  if (s.atDoor) return;
+  useGame.setState({ atDoor: true });
+  unlock("threshold");
+  playTransmissions(doorTransmissions(s.playerName || "Pilot"), 800);
 }
 
 // ---------- Achievements ----------

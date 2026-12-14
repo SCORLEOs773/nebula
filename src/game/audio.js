@@ -421,3 +421,56 @@ export function achievementChime() {
   );
   blip(196, 1.5, { type: "triangle", gain: 0.07, delay: 0.5, rev: true });
 }
+
+// ---------- Surface ----------
+let wind = null;
+
+function buildWind() {
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  out.connect(master);
+  const src = ctx.createBufferSource();
+  src.buffer = noiseWhite;
+  src.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 420;
+  bp.Q.value = 0.7;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.08;
+  const lg = ctx.createGain();
+  lg.gain.value = 220;
+  lfo.connect(lg);
+  lg.connect(bp.frequency);
+  src.connect(bp);
+  bp.connect(out);
+  src.start();
+  lfo.start();
+  wind = { out };
+}
+
+export function setWind(level) {
+  if (!ctx) return;
+  if (!wind) {
+    if (level <= 0) return;
+    buildWind();
+  }
+  wind.out.gain.setTargetAtTime(level * 0.22, ctx.currentTime, 0.4);
+}
+
+export function footstep(run) {
+  burst(0.09, 180 + Math.random() * 80, 1.2, run ? 0.16 : 0.11);
+  blip(70 + Math.random() * 20, 0.08, { gain: 0.05 });
+}
+
+export function pickupChime() {
+  [880, 1174.66, 1568].forEach((f, i) =>
+    blip(f, 0.45, { gain: 0.07, delay: i * 0.08, rev: true }),
+  );
+  blip(220, 0.8, { type: "triangle", gain: 0.06, rev: true });
+}
+
+export function doorPulse(vol = 1) {
+  blip(48, 2.2, { gain: 0.28 * vol, slideTo: 32, rev: true });
+  blip(96, 1.8, { type: "triangle", gain: 0.08 * vol, delay: 0.1, rev: true });
+}

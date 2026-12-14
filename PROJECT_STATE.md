@@ -19,9 +19,16 @@
 - Player name entry (Menu.jsx), shown in corner profile (ui/Profile.jsx) and used by lore
 - Save/load (save.js): autosave, Continue / New Game, restores orbits and ship pose
 - Achievements (achievements.js, store.unlock, ui/Toast.jsx): first_scan, boost, signal_found, touchdown, cartographer
+- Named star (Vesper) + system title, planet designations
+- Pause screen (Menu.jsx) separate from title; Enter resumes; Save & Exit to Title
+- Surface exploration (Surface.jsx, terrain.js): first-person walking, terrain, sky, dust, wind, footsteps
+- Set pieces: parked ship (E to lift off), MERIDIAN wreck (recorder), 5 crew fragments, the door (beam + 47s pulse)
+- Journal is paged (, and . keys); log entries have headers
+- New achievements: wreck_found, archivist, threshold
+- Save includes fragments, wreckFound, atDoor, surface position
 
 ## Next three tasks
 
-1. Surface scene on the signal planet: terrain, first-person walking, ship parked behind you
-2. The MERIDIAN structure: first story location, first physical lore (wreck, logs)
-3. Surface scanning/collecting, then ship upgrades (progression loop)
+1. Door interior: first indoor environment, first puzzle (decode the glyphs; they appear on the ring)
+2. Resources + ship upgrades (progression loop): collectibles on the surface, upgrade bench
+3. Second system / jump drive: first reason to leave Vesper
