@@ -562,3 +562,192 @@ export function upgradeTransmissions(kind, level, name = "Pilot") {
     },
   ];
 }
+
+// ---------- Chapter overlays (text moved out of HUD.jsx) ----------
+export const CHAPTER_ONE_END = {
+  label: "CHAPTER ONE",
+  title: "THE LAST SIGNAL",
+  status: "COMPLETE",
+  answered: "YOU ANSWERED THE VOICE",
+  silent: "YOU STAYED SILENT",
+  body: "The stair continues down, and so does the story. Anything you missed is still out there.",
+  prompt: "PRESS ENTER · KEEP EXPLORING",
+};
+
+// ---------- Chapter Two: The Way Out (new canon, owner approved) ----------
+// Canon: Control removed Varga's warning itself. It believed no pilot would walk
+// through the door if they had read it. It still does not know who is above it.
+export const CH2_OBJECTIVES = {
+  salvage:
+    "Salvage the three Authority wrecks near the fourth planet, then build the jump core (U)",
+  build: "Build the jump core in Ship Systems (U)",
+  confessed: "Return to the structure and take the stair down",
+  done: "Chapter Two complete. The jump core now holds a destination",
+};
+
+// Plays when the Chapter One overlay is dismissed. Branches on the first choice.
+export function chapterTwoTransmissions(choice, name = "Pilot", built = false) {
+  if (choice === "answered") {
+    return [
+      {
+        speaker: "UNKNOWN",
+        text: `I am still here, ${name}. You gave me your answer, and I have been keeping it warm.`,
+        duration: 7000,
+      },
+      {
+        speaker: "CONTROL",
+        text: built
+          ? "Pilot, that signal is still on our channel and I cannot make it leave. I owe you the truth, and you have earned it."
+          : "Pilot, that signal is still on our channel and I cannot make it leave. I owe you the truth, and I will give it once your jump core is built.",
+        duration: 10000,
+      },
+    ];
+  }
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `Still quiet, ${name}? It will not last. It never does.`,
+      duration: 5500,
+    },
+    {
+      speaker: "CONTROL",
+      text: built
+        ? "Pilot, I said there was something I should have told you. You built the core, so I will."
+        : "Pilot, I said there was something I should have told you. Build the jump core, and I will tell you all of it.",
+      duration: 8500,
+    },
+  ];
+}
+
+export function confessionLog() {
+  return {
+    id: "ch2_correction",
+    title: "EXPLORATION AUTHORITY · CONTROL",
+    subtitle: "A correction",
+    lines: [
+      "At the MERIDIAN wreck, Control said it did not know who removed Varga's warning.",
+      "Control removed it. It believed no pilot would walk through the door if they had read it.",
+      "Control still does not know who sent KITE, PENNANT or ARGO, or who sits above its clearance.",
+    ],
+  };
+}
+
+// Control's confession. Plays when the jump core is built.
+export function confessionTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "CONTROL",
+      text: "Pilot, at the wreck I said I did not know who removed Varga's warning. That was a lie: I removed it.",
+      duration: 8500,
+    },
+    {
+      speaker: "CONTROL",
+      text: `I believed no pilot would walk through that door if they had read it, ${name}. Thirty-one systems have gone silent, and I wanted the answer more than I wanted you safe.`,
+      duration: 12000,
+    },
+    {
+      speaker: "CONTROL",
+      text: "I do not know who sent KITE, PENNANT or ARGO, and I never gave the order. I only know that I stopped asking who did.",
+      duration: 9500,
+    },
+    {
+      speaker: "CONTROL",
+      text: "Go back to the door if you must, Pilot. Go knowing everything I knew.",
+      duration: 6000,
+    },
+    {
+      speaker: "UNKNOWN",
+      text: `So someone hid her warning from you, ${name}. Come back to the stair and say goodbye.`,
+      duration: 7000,
+      objective: CH2_OBJECTIVES.confessed,
+    },
+  ];
+}
+
+// The farewell: second decision, below the stair. Reads the first choice.
+export const FAREWELL = {
+  header: "▒ THE VOICE WAITS ▒",
+  question:
+    "Everyone who leaves is asked to say goodbye. What you say, or do not say, it will keep.",
+  options: [
+    {
+      key: "1",
+      id: "goodbye",
+      label: "Say goodbye",
+      sub: "Tell it you are leaving. Mean it.",
+    },
+    {
+      key: "2",
+      id: "wordless",
+      label: "Leave without a word",
+      sub: "Some doors should not be thanked.",
+    },
+  ],
+};
+
+export function farewellTransmissions(choice, name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: "The stair is singing. Four voices, very soft, all of them asking the same thing.",
+      duration: 7000,
+    },
+    {
+      speaker: "UNKNOWN",
+      text:
+        choice === "answered"
+          ? `You answered me once, ${name}, so I will ask what I kept. Will you stay?`
+          : `You gave me no answer, ${name}, and I learned you anyway. Will you stay?`,
+      duration: 8000,
+    },
+  ];
+}
+
+export function farewellResultTransmissions(farewell, name = "Pilot") {
+  const chart = {
+    speaker: "SHIP",
+    text: "The stair walls have drawn a chart: thirty-one dark points and one that is not. A destination has been added to the jump core.",
+    duration: 9500,
+  };
+  if (farewell === "goodbye") {
+    return [
+      {
+        speaker: "UNKNOWN",
+        text: `Goodbye, ${name}. I will remember how you sound.`,
+        duration: 6000,
+      },
+      chart,
+      {
+        speaker: "CONTROL",
+        text: "Pilot, I see it too. Go if you must, and this time I will be listening.",
+        duration: 7000,
+      },
+    ];
+  }
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `Even without a word, ${name}, I heard you leave. That is also a way of saying it.`,
+      duration: 7500,
+    },
+    chart,
+    {
+      speaker: "CONTROL",
+      text: "Pilot, you walked away without a word. I think Varga would have approved.",
+      duration: 7000,
+    },
+  ];
+}
+
+export const CHAPTER_TWO_END = {
+  label: "CHAPTER TWO",
+  title: "THE WAY OUT",
+  status: "COMPLETE",
+  goodbye: "YOU SAID GOODBYE",
+  wordless: "YOU LEFT WITHOUT A WORD",
+  destinationLabel: "JUMP DESTINATION",
+  destination: "THE THIRTY-SECOND SYSTEM",
+  note: "Thirty-one systems have gone silent. One has not, yet.",
+  body: "The jump itself waits for Chapter Three. Until then, Vesper is yours to finish.",
+  prompt: "PRESS ENTER · KEEP EXPLORING",
+};

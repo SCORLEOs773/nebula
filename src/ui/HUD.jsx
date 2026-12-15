@@ -1,9 +1,17 @@
 import { useEffect } from "react";
-import { useGame } from "../game/store";
+import { useGame, startChapterTwo } from "../game/store";
 import { SYSTEM, PLANET_TYPES, surfaceGravity } from "../game/systemGen";
 import { toggleMute, toggleBlip } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
-import { FRAGMENTS, KEPT, DECISION, DERELICTS } from "../game/lore";
+import {
+  FRAGMENTS,
+  KEPT,
+  DECISION,
+  DERELICTS,
+  CHAPTER_ONE_END,
+  CHAPTER_TWO_END,
+  FAREWELL,
+} from "../game/lore";
 import { ROUNDS } from "../game/echo";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
 import { RESOURCES } from "../game/upgrades";
@@ -34,6 +42,9 @@ export default function HUD() {
   const echoStep = useGame((s) => s.echoStep);
   const decisionOpen = useGame((s) => s.decisionOpen);
   const chapterEnd = useGame((s) => s.chapterEnd);
+  const farewellOpen = useGame((s) => s.farewellOpen);
+  const ch2End = useGame((s) => s.ch2End);
+  const farewell = useGame((s) => s.farewell);
   const choice = useGame((s) => s.choice);
   const ach = useGame((s) => s.achievements);
   const secs = useGame((s) => s.playSeconds);
@@ -49,8 +60,11 @@ export default function HUD() {
       }
       const st = useGame.getState();
       if (st.phase !== "playing") return;
-      if (e.code === "Enter" && st.chapterEnd)
+      if (e.code === "Enter" && st.chapterEnd) {
         useGame.setState({ chapterEnd: false });
+        startChapterTwo();
+      }
+      if (e.code === "Enter" && st.ch2End) useGame.setState({ ch2End: false });
       if (e.code === "KeyJ") {
         toggleBlip();
         useGame.setState((s) => ({ showJournal: !s.showJournal }));
@@ -637,7 +651,7 @@ export default function HUD() {
           }}
         >
           <div style={{ fontSize: 12, letterSpacing: 10, color: "#ffb347" }}>
-            CHAPTER ONE
+            {CHAPTER_ONE_END.label}
           </div>
           <div
             style={{
@@ -647,10 +661,10 @@ export default function HUD() {
               margin: "14px 0 6px",
             }}
           >
-            THE LAST SIGNAL
+            {CHAPTER_ONE_END.title}
           </div>
           <div style={{ fontSize: 12, letterSpacing: 6, opacity: 0.6 }}>
-            COMPLETE
+            {CHAPTER_ONE_END.status}
           </div>
           <div
             style={{
@@ -676,8 +690,8 @@ export default function HUD() {
             }}
           >
             {choice === "answered"
-              ? "YOU ANSWERED THE VOICE"
-              : "YOU STAYED SILENT"}
+              ? CHAPTER_ONE_END.answered
+              : CHAPTER_ONE_END.silent}
           </div>
           <div
             style={{
@@ -687,8 +701,7 @@ export default function HUD() {
               lineHeight: 1.8,
             }}
           >
-            The stair continues down, and so does the story. Anything you missed
-            is still out there.
+            {CHAPTER_ONE_END.body}
           </div>
           <div
             style={{
@@ -698,7 +711,170 @@ export default function HUD() {
               color: "#9fe3b0",
             }}
           >
-            PRESS ENTER · KEEP EXPLORING
+            {CHAPTER_ONE_END.prompt}
+          </div>
+        </div>
+      )}
+
+      {/* Farewell decision */}
+      {farewellOpen && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,3,10,0.55)",
+          }}
+        >
+          <div
+            style={{
+              width: "min(520px, 90vw)",
+              padding: "28px 34px",
+              background: "rgba(0,6,18,0.94)",
+              border: "1px solid #ffb347",
+              textAlign: "center",
+              boxShadow: "0 0 40px rgba(255,179,71,0.2)",
+            }}
+          >
+            <div style={{ fontSize: 11, letterSpacing: 6, color: "#ffb347" }}>
+              {FAREWELL.header}
+            </div>
+            <div
+              style={{ fontSize: 17, margin: "16px 0 26px", lineHeight: 1.6 }}
+            >
+              {FAREWELL.question}
+            </div>
+            {FAREWELL.options.map((o) => (
+              <div
+                key={o.id}
+                style={{
+                  margin: "10px 0",
+                  padding: "12px 16px",
+                  border: "1px solid rgba(207,232,255,0.25)",
+                  textAlign: "left",
+                }}
+              >
+                <span style={{ color: "#ffb347", letterSpacing: 3 }}>
+                  [{o.key}]
+                </span>{" "}
+                <span style={{ letterSpacing: 3 }}>
+                  {o.label.toUpperCase()}
+                </span>
+                <div style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+                  {o.sub}
+                </div>
+              </div>
+            ))}
+            <div
+              style={{
+                marginTop: 14,
+                fontSize: 11,
+                letterSpacing: 3,
+                opacity: 0.45,
+              }}
+            >
+              PRESS 1 OR 2
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chapter two complete */}
+      {ch2End && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            background:
+              "radial-gradient(circle at 50% 40%, rgba(10,22,40,0.95), rgba(2,4,10,0.98))",
+          }}
+        >
+          <div style={{ fontSize: 12, letterSpacing: 10, color: "#ffb347" }}>
+            {CHAPTER_TWO_END.label}
+          </div>
+          <div
+            style={{
+              fontSize: "clamp(34px, 6vw, 64px)",
+              fontWeight: 200,
+              letterSpacing: 14,
+              margin: "14px 0 6px",
+            }}
+          >
+            {CHAPTER_TWO_END.title}
+          </div>
+          <div style={{ fontSize: 12, letterSpacing: 6, opacity: 0.6 }}>
+            {CHAPTER_TWO_END.status}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: 34,
+              margin: "38px 0",
+              flexWrap: "wrap",
+              justifyContent: "center",
+            }}
+          >
+            {stat("SURVEY", `${surveyed}/${SYSTEM.planets.length}`)}
+            {stat("FRAGMENTS", `${fragCount}/${FRAGMENTS.length}`)}
+            {stat("VOICES", `${keptCount}/${KEPT.length}`)}
+            {stat("★", `${Object.keys(ach).length}/${ACHIEVEMENT_COUNT}`)}
+            {stat("TIME", `${Math.max(1, Math.round(secs / 60))} MIN`)}
+          </div>
+          <div
+            style={{
+              fontSize: 13,
+              letterSpacing: 3,
+              color: "#ffb347",
+              marginBottom: 18,
+            }}
+          >
+            {farewell === "goodbye"
+              ? CHAPTER_TWO_END.goodbye
+              : CHAPTER_TWO_END.wordless}
+          </div>
+          <div
+            style={{
+              padding: "14px 28px",
+              border: "1px solid rgba(90,209,255,0.45)",
+              marginBottom: 18,
+            }}
+          >
+            <div style={{ fontSize: 10, letterSpacing: 5, opacity: 0.55 }}>
+              {CHAPTER_TWO_END.destinationLabel}
+            </div>
+            <div style={{ fontSize: 20, letterSpacing: 6, marginTop: 6 }}>
+              {CHAPTER_TWO_END.destination}
+            </div>
+            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>
+              {CHAPTER_TWO_END.note}
+            </div>
+          </div>
+          <div
+            style={{
+              fontSize: 13,
+              opacity: 0.6,
+              maxWidth: 460,
+              lineHeight: 1.8,
+            }}
+          >
+            {CHAPTER_TWO_END.body}
+          </div>
+          <div
+            style={{
+              marginTop: 34,
+              fontSize: 12,
+              letterSpacing: 5,
+              color: "#9fe3b0",
+            }}
+          >
+            {CHAPTER_TWO_END.prompt}
           </div>
         </div>
       )}

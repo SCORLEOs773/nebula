@@ -586,3 +586,22 @@ export function installSound() {
 export function denySound() {
   blip(160, 0.2, { type: "square", gain: 0.05, slideTo: 110 });
 }
+
+// ---------- Chapter Two ----------
+export function confessionSound() {
+  blip(110, 2, { type: "triangle", gain: 0.09, slideTo: 82, rev: true });
+  blip(164.81, 2.4, { gain: 0.05, delay: 0.3, rev: true });
+  burst(0.5, 300, 1, 0.05, 0.1);
+}
+export function farewellSound(kind) {
+  if (kind === "goodbye") {
+    [523.25, 392, 329.63, 261.63].forEach((f, i) =>
+      blip(f, 2.2, { gain: 0.055, delay: i * 0.25, rev: true }),
+    );
+    blip(55, 3, { gain: 0.16, slideTo: 41, rev: true });
+  } else {
+    blip(392, 3, { gain: 0.05, rev: true });
+    blip(49, 2.4, { gain: 0.18, slideTo: 36, rev: true });
+    burst(0.4, 220, 1, 0.12, 0.2);
+  }
+}

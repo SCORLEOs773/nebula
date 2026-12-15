@@ -11,6 +11,8 @@ import {
   salvageSound,
   installSound,
   denySound,
+  confessionSound,
+  farewellSound,
 } from "./audio";
 import {
   scanLog,
@@ -34,6 +36,12 @@ import {
   salvageLog,
   salvageTransmissions,
   upgradeTransmissions,
+  CH2_OBJECTIVES,
+  chapterTwoTransmissions,
+  confessionLog,
+  confessionTransmissions,
+  farewellTransmissions,
+  farewellResultTransmissions,
 } from "./lore";
 import { SYSTEM } from "./systemGen";
 import { ACHIEVEMENTS } from "./achievements";
@@ -87,6 +95,11 @@ export const useGame = create((set) => ({
   choice: null, // null | 'answered' | 'silent'
   decisionOpen: false,
   chapterEnd: false,
+  // chapter two: 0 not started | 1 waiting for the jump core | 2 confession heard | 3 complete
+  ch2Stage: 0,
+  farewell: null, // null | 'goodbye' | 'wordless'
+  farewellOpen: false,
+  ch2End: false,
   // progression
   resources: { ferrite: 0, lumen: 0 },
   upgrades: { engine: 0, scanner: 0, jump: false },
@@ -119,9 +132,12 @@ async function run() {
     await wait(delay);
     for (const line of lines) {
       while (useGame.getState().phase !== "playing") await wait(400);
-      useGame.setState({ transmission: { ...line, id: ++counter } });
+      // onPlay (optional) runs the moment this line starts, for effects tied to it
+      const { onPlay, ...shown } = line;
+      useGame.setState({ transmission: { ...shown, id: ++counter } });
       radioOpen(line.speaker);
       if (line.objective) useGame.setState({ objective: line.objective });
+      if (onPlay) onPlay();
       await wait(line.duration);
       useGame.setState({ transmission: null });
       radioClose();
@@ -211,6 +227,7 @@ export function buyUpgrade(kind) {
     upgradeTransmissions(kind, upgrades[kind], s.playerName || "Pilot"),
     1200,
   );
+  if (kind === "jump") confess();
   return true;
 }
 
@@ -345,6 +362,108 @@ export function finishChapter() {
   if (s.achievements.chapter1) return;
   unlock("chapter1");
   useGame.setState({ chapterEnd: true, objective: CHAPTER_OBJECTIVE });
+}
+
+// ---------- Chapter Two: The Way Out ----------
+let confessing = false;
+
+// Called when the Chapter One overlay is dismissed (and for old saves, see resumeChapterTwo)
+export function startChapterTwo() {
+  const s = useGame.getState();
+  if (s.ch2Stage > 0) return;
+  const built = !!s.upgrades.jump;
+  const objective =
+    Object.keys(s.salvaged).length >= DERELICTS.length
+      ? CH2_OBJECTIVES.build
+      : CH2_OBJECTIVES.salvage;
+  const lines = chapterTwoTransmissions(
+    s.choice,
+    s.playerName || "Pilot",
+    built,
+  );
+  useGame.setState({ ch2Stage: 1 });
+  playTransmissions(
+    lines.map((l, i) =>
+      i === lines.length - 1 && !built ? { ...l, objective } : l,
+    ),
+    1500,
+  );
+  if (built) confess();
+}
+
+// Control's confession. Queued behind whatever is already playing.
+function confess() {
+  const s = useGame.getState();
+  if (s.ch2Stage !== 1 || confessing) return;
+  confessing = true;
+  const lines = confessionTransmissions(s.playerName || "Pilot");
+  const last = lines.length - 1;
+  playTransmissions(
+    lines.map((l, i) => {
+      if (i === 0)
+        return {
+          ...l,
+          onPlay: () => {
+            unlock("confession");
+            pushLog(confessionLog(), "AUTHORITY CORRECTION");
+            confessionSound();
+          },
+        };
+      if (i === last)
+        return {
+          ...l,
+          onPlay: () => {
+            useGame.setState({ ch2Stage: 2 });
+            confessing = false;
+          },
+        };
+      return l;
+    }),
+    3000,
+  );
+}
+
+// After loading a save: start Chapter Two for old saves, or finish an interrupted confession
+export function resumeChapterTwo() {
+  const s = useGame.getState();
+  if (!s.achievements.chapter1) return;
+  if (s.ch2Stage === 0) startChapterTwo();
+  else if (s.ch2Stage === 1 && s.upgrades.jump) confess();
+}
+
+// The farewell decision (below the stair)
+export function openFarewell() {
+  const s = useGame.getState();
+  if (s.ch2Stage !== 2 || s.farewell || s.farewellOpen) return;
+  useGame.setState({ farewellOpen: true });
+  decisionSting();
+  playTransmissions(
+    farewellTransmissions(s.choice, s.playerName || "Pilot"),
+    200,
+  );
+}
+
+export function makeFarewell(farewell) {
+  const s = useGame.getState();
+  if (s.farewell || !s.farewellOpen) return;
+  useGame.setState({ farewell, farewellOpen: false });
+  unlock("farewell");
+  farewellSound(farewell);
+  playTransmissions(
+    farewellResultTransmissions(farewell, s.playerName || "Pilot"),
+    1200,
+  );
+}
+
+export function finishChapterTwo() {
+  const s = useGame.getState();
+  if (!s.farewell || s.achievements.chapter2) return;
+  unlock("chapter2");
+  useGame.setState({
+    ch2Stage: 3,
+    ch2End: true,
+    objective: CH2_OBJECTIVES.done,
+  });
 }
 
 // ---------- Achievements ----------

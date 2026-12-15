@@ -54,5 +54,17 @@ export const ACHIEVEMENTS = {
     title: "PROSPECTOR",
     text: "You extracted every resource on the surface.",
   },
+  confession: {
+    title: "CORRECTION",
+    text: "Control told you what it did to Varga's warning.",
+  },
+  farewell: {
+    title: "THE LAST WORD",
+    text: "You said goodbye, or chose not to.",
+  },
+  chapter2: {
+    title: "CHAPTER TWO",
+    text: "You completed The Way Out.",
+  },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;

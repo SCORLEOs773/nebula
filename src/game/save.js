@@ -1,4 +1,4 @@
-import { useGame } from "./store";
+import { useGame, resumeChapterTwo } from "./store";
 import { timeRef } from "./systemGen";
 
 const KEY = "nebula-save-v1";
@@ -59,6 +59,8 @@ export function saveGame() {
         echoSolved: s.echoSolved,
         kept: s.kept,
         choice: s.choice,
+        ch2Stage: s.ch2Stage,
+        farewell: s.farewell,
         resources: s.resources,
         upgrades: s.upgrades,
         nodes: s.nodes,
@@ -118,6 +120,10 @@ export function loadGame() {
     echoAttempts: 0,
     kept: d.kept || {},
     choice: d.choice || null,
+    ch2Stage: d.ch2Stage || 0,
+    farewell: d.farewell || null,
+    farewellOpen: false,
+    ch2End: false,
     resources: d.resources || { ferrite: 0, lumen: 0 },
     upgrades: d.upgrades || { engine: 0, scanner: 0, jump: false },
     nodes: d.nodes || {},
@@ -146,5 +152,7 @@ export function loadGame() {
     prompt: null,
     surf: null,
   });
+  // Old saves that already finished Chapter One start Chapter Two here
+  resumeChapterTwo();
   return true;
 }
