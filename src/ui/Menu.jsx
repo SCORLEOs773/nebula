@@ -38,6 +38,8 @@ const FLIGHT_KEYS = [
   ["Shift", "Boost"],
   ["F", "Scan target"],
   ["G", "Descend"],
+  ["R", "Salvage"],
+  ["U", "Ship systems"],
   ["J", "Journal"],
   ["M", "Mute"],
 ];
@@ -47,6 +49,7 @@ const SURFACE_KEYS = [
   ["Shift", "Run"],
   ["E", "Interact"],
   ["1 / 2", "Choose"],
+  ["U", "Ship systems"],
   ["J", "Journal"],
   ["M", "Mute"],
 ];
@@ -139,7 +142,11 @@ export default function Menu() {
             ? "DESCENDING"
             : `IN ORBIT · ${SYSTEM.title.toUpperCase()}`;
     const keys =
-      mode === "surface" || mode === "interior" ? SURFACE_KEYS : FLIGHT_KEYS;
+      mode === "surface"
+        ? [...SURFACE_KEYS, ["Space", "Jump"]]
+        : mode === "interior"
+          ? SURFACE_KEYS
+          : FLIGHT_KEYS;
     const stat = (label, value) => (
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 10, letterSpacing: 3, opacity: 0.5 }}>

@@ -7,8 +7,9 @@ import {
   inspectWreck,
   reachDoor,
   enterInterior,
+  mineNode,
 } from "./store";
-import { SYSTEM } from "./systemGen";
+import { SYSTEM, surfaceGravity } from "./systemGen";
 import {
   heightAt,
   fbm2,
@@ -18,17 +19,20 @@ import {
   SURFACE_SIZE,
   makeRocks,
   styleFor,
+  NODES,
 } from "./terrain";
 import { useControls } from "./useControls";
 import { mouse } from "./input";
 import { surfacePose, interiorPose } from "./save";
 import { FRAGMENTS } from "./lore";
-import { setWind, footstep, doorPulse } from "./audio";
+import { setWind, footstep, doorPulse, jumpSound, landThud } from "./audio";
 import Atmosphere from "./Atmosphere";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 const SUN_DIR = new THREE.Vector3(0.55, 0.38, 0.45).normalize();
 const SENS = 0.0022;
+const GRAVITY = surfaceGravity(ANCHOR); // m/s², from the planet's size
+const JUMP_V = 5.6; // jump takeoff speed; height = v² / (2g)
 const clamp = THREE.MathUtils.clamp;
 
 // ---------------- Terrain ----------------
@@ -319,6 +323,55 @@ function Fragments() {
 
 const RING_Y = 14; // ring centre height: the lower half is buried, leaving a walkable opening
 
+function Nodes() {
+  const got = useGame((s) => s.nodes);
+  const refs = useRef([]);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    refs.current.forEach((g, i) => {
+      if (g) g.children[1].scale.setScalar(1 + Math.sin(t * 2 + i) * 0.18);
+    });
+  });
+  return NODES.map((n, i) =>
+    got[n.id] ? null : (
+      <group
+        key={n.id}
+        ref={(el) => (refs.current[i] = el)}
+        position={[n.x, n.y, n.z]}
+      >
+        {n.kind === "ferrite" ? (
+          <mesh position={[0, 0.6, 0]} rotation={[0.3, i, 0.2]}>
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color="#5a3c2c" roughness={0.9} flatShading />
+          </mesh>
+        ) : (
+          <group position={[0, 0.7, 0]} rotation={[0.1, i, 0]}>
+            <mesh position={[0, 0, 0]} rotation={[0, 0, 0.15]}>
+              <octahedronGeometry args={[0.7, 0]} />
+              <meshBasicMaterial color="#6fe0ff" toneMapped={false} />
+            </mesh>
+            <mesh
+              position={[0.7, -0.2, 0.2]}
+              rotation={[0, 0, -0.5]}
+              scale={[0.5, 0.9, 0.5]}
+            >
+              <octahedronGeometry args={[0.7, 0]} />
+              <meshBasicMaterial color="#4fb8e0" toneMapped={false} />
+            </mesh>
+          </group>
+        )}
+        <mesh position={[0, 1.8, 0]}>
+          <sphereGeometry args={[0.2, 10, 10]} />
+          <meshBasicMaterial
+            color={n.kind === "ferrite" ? "#ff9a5a" : "#bff4ff"}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+    ),
+  );
+}
+
 function Door() {
   const { x, z, h } = SITES.door;
   const ringMat = useRef();
@@ -441,6 +494,8 @@ function Player() {
     y: 0,
     vx: 0,
     vz: 0,
+    vy: 0,
+    air: false,
     bob: 0,
     step: 0,
     e: false,
@@ -544,20 +599,36 @@ function Player() {
       setTimeout(() => enterInterior(), 1400);
     }
 
-    // Ground + head bob + footsteps
-    s.y += (heightAt(s.x, s.z) + 1.75 - s.y) * (1 - Math.exp(-14 * dt));
-    const spd = Math.hypot(s.vx, s.vz);
-    s.bob += spd * dt * 0.9;
-    s.step += spd * dt;
-    if (s.step > (run ? 3.4 : 2.4)) {
-      s.step = 0;
-      footstep(run);
+    // Ground, jumping (gravity depends on the planet), head bob, footsteps
+    const ground = heightAt(s.x, s.z) + 1.75;
+    if (s.air) {
+      s.vy -= GRAVITY * dt;
+      s.y += s.vy * dt;
+      if (s.y <= ground) {
+        landThud(-s.vy / 6);
+        s.y = ground;
+        s.vy = 0;
+        s.air = false;
+      }
+    } else {
+      s.y += (ground - s.y) * (1 - Math.exp(-14 * dt));
+      if (k.Space && !s.lifting) {
+        s.vy = JUMP_V;
+        s.air = true;
+        jumpSound();
+      }
     }
-    camera.position.set(
-      s.x,
-      s.y + Math.sin(s.bob * 2.4) * 0.05 * Math.min(1, spd / 6),
-      s.z,
-    );
+    const spd = Math.hypot(s.vx, s.vz);
+    if (!s.air) {
+      s.bob += spd * dt * 0.9;
+      s.step += spd * dt;
+      if (s.step > (run ? 3.4 : 2.4)) {
+        s.step = 0;
+        footstep(run);
+      }
+    }
+    const bobAmp = s.air ? 0 : 0.05 * Math.min(1, spd / 6);
+    camera.position.set(s.x, s.y + Math.sin(s.bob * 2.4) * bobAmp, s.z);
     camera.rotation.set(s.pitch, s.yaw, 0);
     camera.fov += ((spd > 8 ? 78 : 72) - camera.fov) * (1 - Math.exp(-5 * dt));
     camera.updateProjectionMatrix();
@@ -594,6 +665,16 @@ function Player() {
         action = () => collectFragment(f);
       }
     });
+    let nodeDist = null;
+    NODES.forEach((n) => {
+      if (S.nodes[n.id]) return;
+      const d = near(n.x, n.z);
+      if (nodeDist === null || d < nodeDist) nodeDist = d;
+      if (d < 4.2) {
+        prompt = `E · EXTRACT ${n.kind.toUpperCase()} (+${n.amount})`;
+        action = () => mineNode(n);
+      }
+    });
     if (s.lifting) prompt = null;
     if (prompt !== S.prompt) useGame.setState({ prompt });
     const e = !!k.KeyE;
@@ -615,6 +696,7 @@ function Player() {
           door: Math.round(Math.hypot(dx, dz)),
           rel,
           frag: fragDist === null ? null : Math.round(fragDist),
+          node: nodeDist === null ? null : Math.round(nodeDist),
         },
       });
     }
@@ -642,6 +724,7 @@ export default function Surface() {
       <ParkedShip />
       <Wreck />
       <Fragments />
+      <Nodes />
       <Door />
       <Player />
     </>

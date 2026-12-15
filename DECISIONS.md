@@ -22,3 +22,8 @@
 - The Echo puzzle logic lives in echo.js (seeded melody, 3 rounds: 3/4/6 notes). Visuals in Interior.jsx read store.echoLit/echoStatus.
 - First decision stored as store.choice ('answered' | 'silent'). Persisted. Later chapters should read it.
 - Chapter end is an overlay (store.chapterEnd); it does not stop the game. The player can keep exploring.
+- Progression data lives in upgrades.js (levels, costs, rewards). Story text for it lives in lore.js. Level indices are stored in store.upgrades.
+- Ship systems panel (U) works in flight and on the surface only.
+- Derelicts are revealed by Scanner Mk II (a gating example: capability opens new places). Salvage key: R within 130 m.
+- Surface gravity = surfaceGravity(planet) in systemGen.js, used for jump height (Space).
+- The star is a targetable, always-known object (lockedId === 'star'), not scannable.

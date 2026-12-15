@@ -77,6 +77,45 @@ export const FRAGMENT_SPOTS = [
   [-30, -430],
 ].map(([x, z]) => ({ x, z, y: heightAt(x, z) }));
 
+// Resource nodes: 16 ferrite + 14 lumen, spread over the plain
+export const NODES = (() => {
+  const rand = mulberry32(913);
+  const out = [];
+  let tries = 0;
+  while (out.length < 30 && tries < 900) {
+    tries++;
+    const a = rand() * Math.PI * 2;
+    const d = 45 + Math.sqrt(rand()) * 470;
+    const x = Math.cos(a) * d;
+    const z = Math.sin(a) * d;
+    const amtRoll = rand();
+    if (SITE_LIST.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 12))
+      continue;
+    if (FRAGMENT_SPOTS.some((f) => Math.hypot(x - f.x, z - f.z) < 10)) continue;
+    if (out.some((n) => Math.hypot(n.x - x, n.z - z) < 24)) continue;
+    const y = heightAt(x, z);
+    if (
+      Math.abs(heightAt(x + 3, z) - y) > 1.2 ||
+      Math.abs(heightAt(x, z + 3) - y) > 1.2
+    )
+      continue;
+    const i = out.length;
+    const kind = i % 15 < 8 ? "ferrite" : "lumen";
+    out.push({
+      id: `n${i}`,
+      kind,
+      x,
+      z,
+      y,
+      amount:
+        kind === "ferrite"
+          ? 4 + Math.floor(amtRoll * 5)
+          : 3 + Math.floor(amtRoll * 4),
+    });
+  }
+  return out;
+})();
+
 export function makeRocks(n, seed = 77) {
   const rand = mulberry32(seed);
   const out = [];

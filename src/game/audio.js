@@ -555,3 +555,34 @@ export function choiceSound(kind) {
     burst(0.6, 180, 1, 0.18);
   }
 }
+
+// ---------- Progression ----------
+export function jumpSound() {
+  burst(0.08, 260, 1, 0.06);
+  blip(120, 0.12, { gain: 0.04, slideTo: 220 });
+}
+export function landThud(power = 1) {
+  const p = Math.min(1.6, Math.max(0.3, power));
+  burst(0.1, 140, 1, 0.1 * p);
+  blip(60, 0.14, { gain: 0.07 * p });
+}
+export function mineSound() {
+  burst(0.25, 700, 2, 0.14);
+  blip(180, 0.3, { type: "sawtooth", gain: 0.05, slideTo: 90 });
+  blip(880, 0.25, { gain: 0.05, delay: 0.15, rev: true });
+}
+export function salvageSound() {
+  burst(0.5, 400, 1.5, 0.15);
+  [330, 440, 587].forEach((f, i) =>
+    blip(f, 0.5, { gain: 0.07, delay: 0.2 + i * 0.1, rev: true }),
+  );
+}
+export function installSound() {
+  [261.63, 392, 523.25, 783.99].forEach((f, i) =>
+    blip(f, 0.7, { gain: 0.07, delay: i * 0.08, rev: true }),
+  );
+  blip(80, 0.5, { gain: 0.15, slideTo: 160 });
+}
+export function denySound() {
+  blip(160, 0.2, { type: "square", gain: 0.05, slideTo: 110 });
+}

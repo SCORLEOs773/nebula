@@ -5,9 +5,9 @@ import { SYSTEM, planetPos } from "./systemGen";
 import { useGame, completeScan } from "./store";
 import { useControls } from "./useControls";
 import { lockOn, startScan, setScanProgress, stopScan } from "./audio";
+import { SCANNER } from "./upgrades";
 
-const RANGE = 1600; // metres from the planet's surface
-const SCAN_TIME = 4; // seconds of holding F
+const STAR_RANGE = 12000; // the star is catalogued, so it can be targeted from far away
 const _pos = new THREE.Vector3();
 const _fwd = new THREE.Vector3();
 const _v = new THREE.Vector3();
@@ -45,6 +45,7 @@ export default function Scanner() {
       return;
     }
 
+    const sc = SCANNER[S.upgrades.scanner];
     const cam = state.camera;
     cam.getWorldDirection(_fwd);
 
@@ -56,7 +57,7 @@ export default function Scanner() {
       _v.copy(_pos).sub(cam.position);
       const d = _v.length();
       const surf = d - p.radius;
-      if (surf > RANGE) continue;
+      if (surf > sc.range) continue;
       const ang = Math.acos(THREE.MathUtils.clamp(_v.dot(_fwd) / d, -1, 1));
       const angR = Math.asin(Math.min(1, p.radius / d));
       if (ang < angR + 0.06 && surf < bestDist) {
@@ -65,7 +66,21 @@ export default function Scanner() {
       }
     }
 
-    const id = best ? best.id : null;
+    // The star: named from the start, no scan needed
+    let starLock = false;
+    if (!best) {
+      _v.set(0, 0, 0).sub(cam.position);
+      const d = _v.length();
+      const surf = d - SYSTEM.sunRadius;
+      const ang = Math.acos(THREE.MathUtils.clamp(_v.dot(_fwd) / d, -1, 1));
+      const angR = Math.asin(Math.min(1, SYSTEM.sunRadius / d));
+      if (surf < STAR_RANGE && ang < angR + 0.06) {
+        starLock = true;
+        bestDist = surf;
+      }
+    }
+
+    const id = best ? best.id : starLock ? "star" : null;
     if (id !== lockedId.current) {
       stopScanning();
       lockedId.current = id;
@@ -75,9 +90,13 @@ export default function Scanner() {
       if (id) lockOn();
     }
 
-    if (!best) return;
-
     const el = document.getElementById("lock-dist");
+    if (starLock) {
+      if (el) el.textContent = formatDist(bestDist);
+      stopScanning();
+      return;
+    }
+    if (!best) return;
     if (el) el.textContent = formatDist(bestDist);
 
     const done = S.scanned[best.id];
@@ -86,7 +105,7 @@ export default function Scanner() {
         scanning.current = true;
         startScan();
       }
-      progress.current = Math.min(1, progress.current + dt / SCAN_TIME);
+      progress.current = Math.min(1, progress.current + dt / sc.time);
       setScanProgress(progress.current);
     } else {
       stopScanning();

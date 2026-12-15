@@ -1,12 +1,14 @@
 import { useGame } from "../game/store";
 import { SYSTEM } from "../game/systemGen";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
+import { RESOURCES } from "../game/upgrades";
 
 export default function Profile() {
   const phase = useGame((s) => s.phase);
   const name = useGame((s) => s.playerName);
   const scanned = useGame((s) => s.scanned);
   const ach = useGame((s) => s.achievements);
+  const res = useGame((s) => s.resources);
   if (phase !== "playing" || !name) return null;
 
   return (
@@ -33,6 +35,13 @@ export default function Profile() {
           <span style={{ color: "#ffb347" }}>
             ★ {Object.keys(ach).length}/{ACHIEVEMENT_COUNT}
           </span>
+        </div>
+        <div style={{ fontSize: 11, marginTop: 3, letterSpacing: 1 }}>
+          <span style={{ color: RESOURCES.ferrite.color }}>
+            FE {res.ferrite}
+          </span>
+          {"  "}
+          <span style={{ color: RESOURCES.lumen.color }}>LU {res.lumen}</span>
         </div>
       </div>
       <div

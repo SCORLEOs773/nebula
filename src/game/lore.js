@@ -1,5 +1,6 @@
 // ALL in-game story text lives here. Read LORE.md before editing.
 import { SYSTEM, PLANET_TYPES } from "./systemGen";
+import { ENGINE } from "./upgrades";
 
 export const SPEAKERS = {
   CONTROL: { label: "EXPLORATION AUTHORITY", color: "#5ad1ff" },
@@ -435,3 +436,129 @@ export function choiceTransmissions(choice, name = "Pilot") {
 
 export const CHAPTER_OBJECTIVE =
   "Chapter One complete. Finish the survey, recover every fragment, hear every voice";
+
+// ---------- Progression: derelicts and upgrades (APPROVED canon) ----------
+// Orbiting the fourth planet: three Authority survey ships, each sent here in secret.
+export const DERELICTS = [
+  {
+    id: "d0",
+    title: "AUTHORITY VESSEL KITE",
+    years: 29,
+    lines: [
+      "Authority survey vessel KITE. Its hull matches no loss register. It left port 29 years ago under sealed orders.",
+      'Last log: "Observe only. Do not land. Do not report. The beacon says our names every night now."',
+      "A navigation core is intact in the stern.",
+    ],
+  },
+  {
+    id: "d1",
+    title: "AUTHORITY VESSEL PENNANT",
+    years: 18,
+    lines: [
+      "Authority survey vessel PENNANT. Sent 11 years after KITE, with the same orders and the same seal.",
+      'Last log: "Our pilot says he can hear his daughter. She died before we launched. He has stopped answering questions. We left the engines idle on purpose."',
+      "A navigation core is intact in the stern.",
+    ],
+  },
+  {
+    id: "d2",
+    title: "AUTHORITY VESSEL ARGO",
+    years: 6,
+    lines: [
+      "Authority survey vessel ARGO. The most recent loss, 6 years ago, and on no register anywhere.",
+      'Last log, addressed to whoever comes next: "They sent us knowing what was here. Our orders carry the same seal as MERIDIAN\'s. We are leaving our core for you. It is the only way out we trust."',
+      "A navigation core is intact in the stern.",
+    ],
+  },
+];
+
+export function salvageLog(d) {
+  return {
+    id: d.id,
+    title: d.title,
+    subtitle: `Derelict · lost ${d.years} years ago`,
+    lines: d.lines,
+  };
+}
+
+export function salvageTransmissions(count, name = "Pilot") {
+  if (count === 1) {
+    return [
+      {
+        speaker: "CONTROL",
+        text: "Pilot, those registry numbers are real. They are also sealed above my clearance level.",
+        duration: 7000,
+        objective: "Find the other anomalies near the fourth planet",
+      },
+    ];
+  }
+  if (count === 2) {
+    return [
+      {
+        speaker: "SHIP",
+        text: "Second vessel, same orders, same seal. These ships were not lost. They were sent, one at a time, and left here.",
+        duration: 8000,
+        objective: "Find the last anomaly",
+      },
+    ];
+  }
+  return [
+    {
+      speaker: "SHIP",
+      text: "Three navigation cores recovered. Together they can drive a jump. The Authority has visited this system three times before you.",
+      duration: 8500,
+      objective: "Build the jump core in Ship Systems (U)",
+    },
+    {
+      speaker: "CONTROL",
+      text: `I did not send them, ${name}. I think I know who did. Not on this channel.`,
+      duration: 7500,
+    },
+  ];
+}
+
+export function upgradeTransmissions(kind, level, name = "Pilot") {
+  if (kind === "engine") {
+    const e = ENGINE[level];
+    return [
+      {
+        speaker: "SHIP",
+        text: `Engine ${e.name} online. Cruise ${e.max} m/s, boost ${e.boost} m/s.`,
+        duration: 5500,
+      },
+    ];
+  }
+  if (kind === "scanner") {
+    if (level === 1) {
+      return [
+        {
+          speaker: "SHIP",
+          text: "Scanner Mk II online. Three metallic anomalies resolved near the fourth planet. Orbital debris, Authority hull coatings.",
+          duration: 8500,
+          objective:
+            "Investigate the anomalies near the fourth planet (fly close, press R)",
+        },
+      ];
+    }
+    return [
+      {
+        speaker: "SHIP",
+        text: "Scanner Mk III online. Longer reach, faster scans.",
+        duration: 5500,
+      },
+    ];
+  }
+  return [
+    {
+      speaker: "SHIP",
+      text: "Jump core online. Destinations on file: none. Something will have to give us one.",
+      duration: 7500,
+      objective: "The jump core is ready. Find a destination",
+    },
+    {
+      speaker: "UNKNOWN",
+      text: `You are building a way out, ${name}. How interesting. Do not leave without saying goodbye.`,
+      duration: 7500,
+    },
+  ];
+}

@@ -1,13 +1,15 @@
 import { useEffect } from "react";
 import { useGame } from "../game/store";
-import { SYSTEM, PLANET_TYPES } from "../game/systemGen";
+import { SYSTEM, PLANET_TYPES, surfaceGravity } from "../game/systemGen";
 import { toggleMute, toggleBlip } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
-import { FRAGMENTS, KEPT, DECISION } from "../game/lore";
+import { FRAGMENTS, KEPT, DECISION, DERELICTS } from "../game/lore";
 import { ROUNDS } from "../game/echo";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
+import { RESOURCES } from "../game/upgrades";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
+const GRAVITY = surfaceGravity(ANCHOR);
 
 export default function HUD() {
   const speed = useGame((s) => s.speed);
@@ -35,6 +37,8 @@ export default function HUD() {
   const choice = useGame((s) => s.choice);
   const ach = useGame((s) => s.achievements);
   const secs = useGame((s) => s.playSeconds);
+  const salvage = useGame((s) => s.salvage);
+  const gainFeed = useGame((s) => s.gainFeed);
   const setPhase = useGame((s) => s.setPhase);
 
   useEffect(() => {
@@ -64,15 +68,23 @@ export default function HUD() {
   const flying = mode === "flight";
   const onFoot = mode === "surface" || mode === "interior";
   const target =
-    flying && lockedId ? SYSTEM.planets.find((p) => p.id === lockedId) : null;
+    flying && lockedId && lockedId !== "star"
+      ? SYSTEM.planets.find((p) => p.id === lockedId)
+      : null;
+  const starTarget = flying && lockedId === "star";
   const done = target && scanned[target.id];
   const surveyed = Object.keys(scanned).length;
   const fragCount = Object.keys(fragments).length;
   const keptCount = Object.keys(kept).length;
+  const derelict = salvage ? DERELICTS.find((d) => d.id === salvage) : null;
+  const m = muted ? "unmute" : "mute";
 
-  const hint = onFoot
-    ? `Mouse look · WASD walk · Shift run · E interact · J journal · M ${muted ? "unmute" : "mute"} · Esc pause`
-    : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend · J journal · M ${muted ? "unmute" : "mute"} · Esc pause`;
+  const hint =
+    mode === "surface"
+      ? `Mouse look · WASD walk · Shift run · Space jump · E interact · U systems · J journal · M ${m} · Esc pause`
+      : mode === "interior"
+        ? `Mouse look · WASD walk · Shift run · E interact · J journal · M ${m} · Esc pause`
+        : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend · R salvage · U systems · J journal · M ${m} · Esc pause`;
 
   const stat = (label, value) => (
     <div>
@@ -114,10 +126,10 @@ export default function HUD() {
             position: "absolute",
             left: "50%",
             top: "50%",
-            width: target ? 34 : 18,
-            height: target ? 34 : 18,
+            width: target || starTarget ? 34 : 18,
+            height: target || starTarget ? 34 : 18,
             transform: "translate(-50%,-50%)",
-            border: `1px solid ${target ? "#ffb347" : "rgba(207,232,255,0.55)"}`,
+            border: `1px solid ${starTarget ? "#ffd27a" : target ? "#ffb347" : "rgba(207,232,255,0.55)"}`,
             borderRadius: "50%",
             transition: "all 0.2s",
           }}
@@ -213,7 +225,7 @@ export default function HUD() {
           </div>
           <div>
             <div style={{ fontSize: 10, letterSpacing: 4, opacity: 0.55 }}>
-              STRUCTURE
+              STRUCTURE · GRAVITY {(GRAVITY / 9.81).toFixed(2)} g
             </div>
             <div style={{ fontSize: 22, letterSpacing: 2 }}>
               {surf.door} <span style={{ fontSize: 13, opacity: 0.6 }}>m</span>
@@ -230,6 +242,20 @@ export default function HUD() {
                 ◆ FRAGMENT SIGNAL · {Math.round(surf.frag / 5) * 5} m
               </div>
             )}
+            {surf.node !== null &&
+              surf.node !== undefined &&
+              surf.node < 80 && (
+                <div
+                  style={{
+                    fontSize: 11,
+                    letterSpacing: 3,
+                    color: "#ff9a5a",
+                    marginTop: 4,
+                  }}
+                >
+                  ◆ RESOURCE SIGNAL · {Math.round(surf.node / 5) * 5} m
+                </div>
+              )}
           </div>
         </div>
       )}
@@ -283,13 +309,14 @@ export default function HUD() {
           fontSize: 12,
           opacity: 0.5,
           lineHeight: 1.7,
+          maxWidth: "70vw",
         }}
       >
         {hint}
       </div>
 
       {/* Objective + progress */}
-      <div style={{ position: "absolute", top: 60, left: 24 }}>
+      <div style={{ position: "absolute", top: 76, left: 24 }}>
         {objective && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 11, letterSpacing: 4, color: "#ffb347" }}>
@@ -352,6 +379,27 @@ export default function HUD() {
         </div>
       )}
 
+      {/* Salvage prompt */}
+      {flying && derelict && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "58%",
+            transform: "translateX(-50%)",
+            textAlign: "center",
+            padding: "10px 22px",
+            background: "rgba(0,4,14,0.75)",
+            border: "1px solid #ffb347",
+            fontSize: 13,
+            letterSpacing: 4,
+            color: "#ffb347",
+          }}
+        >
+          PRESS R · SALVAGE {derelict.title}
+        </div>
+      )}
+
       {/* Interaction prompt (on foot) */}
       {onFoot && prompt && (
         <div
@@ -372,7 +420,75 @@ export default function HUD() {
         </div>
       )}
 
-      {/* Target panel */}
+      {/* Resource gain feed */}
+      {gainFeed && (
+        <>
+          <style>{`@keyframes gainup{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}`}</style>
+          <div
+            key={gainFeed.id}
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "72%",
+              textAlign: "center",
+              fontSize: 14,
+              letterSpacing: 4,
+              animation: "gainup 3s ease forwards",
+            }}
+          >
+            {Object.keys(RESOURCES).map((k) =>
+              gainFeed.gain[k] > 0 ? (
+                <span
+                  key={k}
+                  style={{ color: RESOURCES[k].color, margin: "0 10px" }}
+                >
+                  +{gainFeed.gain[k]} {RESOURCES[k].label}
+                </span>
+              ) : null,
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Star panel: always known */}
+      {starTarget && (
+        <div
+          style={{
+            position: "absolute",
+            top: 20,
+            right: 24,
+            width: 260,
+            padding: "12px 16px",
+            background: "rgba(0,4,14,0.72)",
+            borderRight: "2px solid #ffd27a",
+          }}
+        >
+          <div style={{ fontSize: 11, letterSpacing: 4, color: "#ffd27a" }}>
+            STAR · KNOWN
+          </div>
+          <div style={{ fontSize: 18, letterSpacing: 3, margin: "6px 0 2px" }}>
+            {SYSTEM.star.name.toUpperCase()}
+          </div>
+          <div style={{ fontSize: 12, opacity: 0.65 }}>
+            {SYSTEM.star.kind} · <span id="lock-dist" />
+          </div>
+          <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>
+            {SYSTEM.title} · class {SYSTEM.star.spectral}
+          </div>
+          <div
+            style={{
+              fontSize: 12,
+              letterSpacing: 3,
+              marginTop: 10,
+              color: "#9fe3b0",
+            }}
+          >
+            ✓ CATALOGUED · NO SCAN NEEDED
+          </div>
+        </div>
+      )}
+
+      {/* Planet target panel */}
       {target && (
         <div
           style={{

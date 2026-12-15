@@ -180,3 +180,8 @@ export function planetPos(p, t, out) {
   const a = p.angle + (t + timeRef.offset) * p.orbitSpeed;
   return out.set(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit);
 }
+
+// Surface gravity in m/s². Bigger worlds pull harder. Used for jumping.
+export function surfaceGravity(p) {
+  return Math.round((5 + p.radius * 0.08) * 10) / 10;
+}

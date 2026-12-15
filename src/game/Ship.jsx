@@ -15,6 +15,7 @@ import {
 } from "./audio";
 import { descentTransmissions, landingTransmissions } from "./lore";
 import EngineTrail from "./EngineTrail";
+import { ENGINE } from "./upgrades";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 const LAND_RANGE = 450; // metres from the planet's surface
@@ -29,8 +30,8 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const Y = new THREE.Vector3(0, 1, 0);
 
-const MAX_SPEED = 120;
-const BOOST_SPEED = 400;
+let MAX_SPEED = 120;
+let BOOST_SPEED = 400;
 const BASE_FOV = 70;
 const BOOST_FOV = 88;
 const MOUSE_SENS = 0.0022; // raise for faster turning
@@ -75,6 +76,8 @@ export default function Ship() {
     const S = useGame.getState();
     const k = keys.current;
     const onSurface = S.mode === "surface" || S.mode === "interior";
+    MAX_SPEED = ENGINE[S.upgrades.engine].max;
+    BOOST_SPEED = ENGINE[S.upgrades.engine].boost;
 
     // Mouse movement belongs to the player on foot, so only flight reads it here
     let mdx = 0;

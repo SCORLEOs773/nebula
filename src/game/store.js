@@ -7,6 +7,10 @@ import {
   pickupChime,
   decisionSting,
   choiceSound,
+  mineSound,
+  salvageSound,
+  installSound,
+  denySound,
 } from "./audio";
 import {
   scanLog,
@@ -26,9 +30,15 @@ import {
   decisionTransmissions,
   choiceTransmissions,
   CHAPTER_OBJECTIVE,
+  DERELICTS,
+  salvageLog,
+  salvageTransmissions,
+  upgradeTransmissions,
 } from "./lore";
 import { SYSTEM } from "./systemGen";
 import { ACHIEVEMENTS } from "./achievements";
+import { NODES } from "./terrain";
+import { COSTS, scanReward, SALVAGE_REWARD } from "./upgrades";
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' (title or pause) | 'playing'
@@ -45,7 +55,7 @@ export const useGame = create((set) => ({
   mouseCaptured: false,
   muted: false,
   // scanning
-  lockedId: null,
+  lockedId: null, // a planet id, 'star', or null
   scanPct: 0,
   scanned: {},
   logs: [],
@@ -77,6 +87,14 @@ export const useGame = create((set) => ({
   choice: null, // null | 'answered' | 'silent'
   decisionOpen: false,
   chapterEnd: false,
+  // progression
+  resources: { ferrite: 0, lumen: 0 },
+  upgrades: { engine: 0, scanner: 0, jump: false },
+  nodes: {}, // mined surface nodes
+  salvaged: {}, // salvaged derelicts
+  salvage: null, // id of the derelict currently in salvage range
+  gainFeed: null,
+  showUpgrades: false,
   setPhase: (phase) => set({ phase }),
   setSpeed: (speed) => set({ speed }),
   setBoosting: (boosting) => set({ boosting }),
@@ -123,6 +141,79 @@ function pushLog(entry, header) {
   }, 14000);
 }
 
+// ---------- Resources ----------
+let feedId = 0;
+export function addResources(gain) {
+  useGame.setState((s) => ({
+    resources: {
+      ferrite: s.resources.ferrite + (gain.ferrite || 0),
+      lumen: s.resources.lumen + (gain.lumen || 0),
+    },
+    gainFeed: { id: ++feedId, gain },
+  }));
+}
+
+export function mineNode(n) {
+  const s = useGame.getState();
+  if (s.nodes[n.id]) return;
+  const nodes = { ...s.nodes, [n.id]: true };
+  useGame.setState({ nodes });
+  mineSound();
+  addResources({ [n.kind]: n.amount });
+  unlock("first_mine");
+  if (Object.keys(nodes).length >= NODES.length) unlock("prospector");
+}
+
+export function salvageDerelict(d) {
+  const s = useGame.getState();
+  if (s.salvaged[d.id]) return;
+  const salvaged = { ...s.salvaged, [d.id]: true };
+  useGame.setState({ salvaged, salvage: null });
+  salvageSound();
+  addResources(SALVAGE_REWARD);
+  pushLog(salvageLog(d), "WRECK SALVAGED");
+  const n = Object.keys(salvaged).length;
+  if (n === DERELICTS.length) unlock("salvager");
+  playTransmissions(salvageTransmissions(n, s.playerName || "Pilot"), 2000);
+}
+
+export function buyUpgrade(kind) {
+  const s = useGame.getState();
+  const up = s.upgrades;
+  let cost;
+  if (kind === "jump") {
+    if (up.jump || Object.keys(s.salvaged).length < DERELICTS.length) {
+      denySound();
+      return false;
+    }
+    cost = COSTS.jump;
+  } else {
+    cost = COSTS[kind][up[kind]];
+    if (!cost) return false; // already maxed
+  }
+  if (s.resources.ferrite < cost.ferrite || s.resources.lumen < cost.lumen) {
+    denySound();
+    return false;
+  }
+  const upgrades =
+    kind === "jump" ? { ...up, jump: true } : { ...up, [kind]: up[kind] + 1 };
+  useGame.setState({
+    resources: {
+      ferrite: s.resources.ferrite - cost.ferrite,
+      lumen: s.resources.lumen - cost.lumen,
+    },
+    upgrades,
+  });
+  installSound();
+  unlock("upgrade1");
+  if (kind === "jump") unlock("jump_core");
+  playTransmissions(
+    upgradeTransmissions(kind, upgrades[kind], s.playerName || "Pilot"),
+    1200,
+  );
+  return true;
+}
+
 // ---------- Scan completion ----------
 export function completeScan(planet) {
   const s = useGame.getState();
@@ -133,6 +224,7 @@ export function completeScan(planet) {
   useGame.setState({ scanned });
   pushLog(entry, "SCAN COMPLETE");
   scanComplete();
+  addResources(scanReward(planet));
   unlock("first_scan");
   if (planet.anchor) unlock("signal_found");
   if (Object.keys(scanned).length === SYSTEM.planets.length)
@@ -145,8 +237,8 @@ export function completeScan(planet) {
       [
         {
           speaker: "SHIP",
-          text: "Scan logged to your journal. Press J to review it at any time.",
-          duration: 5000,
+          text: "Scan logged to your journal (J). The scan also returned raw material and the fabricator is online. Press U for ship systems.",
+          duration: 8500,
         },
       ],
       2500,

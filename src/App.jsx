@@ -17,6 +17,8 @@ import { setupInput } from "./game/input";
 import { initAudio } from "./game/audio";
 import { saveGame } from "./game/save";
 import Interior from "./game/Interior";
+import Derelicts from "./game/Derelicts";
+import ShipSystems from "./ui/ShipSystems";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
@@ -57,6 +59,10 @@ export default function App() {
         Object.keys(s.kept).length,
         s.echoSolved,
         s.choice,
+        s.resources.ferrite + s.resources.lumen,
+        s.upgrades.engine + s.upgrades.scanner + (s.upgrades.jump ? 1 : 0),
+        Object.keys(s.nodes).length,
+        Object.keys(s.salvaged).length,
         s.objective,
       ].join("|");
       if (sig !== prev) {
@@ -91,6 +97,7 @@ export default function App() {
         <World />
         <Ship />
         <Scanner />
+        <Derelicts />
         {mode === "surface" && <Surface />}
         {mode === "interior" && <Interior />}
         <EffectComposer>
@@ -102,6 +109,7 @@ export default function App() {
       <ScanLog />
       <Toast />
       <Profile />
+      <ShipSystems />
       <Menu />
     </>
   );

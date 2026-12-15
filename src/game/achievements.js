@@ -37,5 +37,22 @@ export const ACHIEVEMENTS = {
     title: "CHAPTER ONE",
     text: "You completed The Last Signal, part one.",
   },
+  first_mine: {
+    title: "FIRST HAUL",
+    text: "You extracted your first resource.",
+  },
+  upgrade1: {
+    title: "UPGRADED",
+    text: "You installed your first ship upgrade.",
+  },
+  salvager: {
+    title: "WHAT THE AUTHORITY LEFT",
+    text: "You salvaged all three Authority wrecks.",
+  },
+  jump_core: { title: "WAY OUT", text: "You built the jump core." },
+  prospector: {
+    title: "PROSPECTOR",
+    text: "You extracted every resource on the surface.",
+  },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;
