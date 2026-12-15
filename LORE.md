@@ -30,6 +30,12 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - The unknown voice calls her frightened, and invites the player to see for themselves. The player must decide who to trust.
 - The door "never forced anyone. It asked, and they went."
 - Nobody on MERIDIAN dreamed after landing. Machines ran perfectly. (Seeds: the Silence is a kind of peace. What does it take?)
+- The door is a half-buried ring with an open doorway. Inside: a long corridor, the Antechamber (4 pylons: Varga, Okafor, Reyes, Tam), the Echo puzzle (the structure sings a melody and learns the player's voice), a far gate, and the Hall of the Kept.
+- The Voice says: "It is not a test. I only want to learn how you sound." It learns voices, then names.
+- The Hall of the Kept: MERIDIAN's four crew stand as luminous figures, alive, unchanged for 47 years, at peace. The cost of the peace is that they lose their wanting. Varga cannot remember why she warned anyone. Okafor writes one sentence forever. Reyes stopped needing the way back. Tam dreams the same dream.
+- The Voice asks the player to answer it. Choice made: "answered" or "silent" (stored in save as `choice`). Answered: the Voice says it only wants to ask something later; Control says the signal changed. Silent: the Voice says silence never lasts; Control promises to reveal what it should have said before the player left.
+- Control knows more than it has said (still open: what the Authority knows, and who removed Varga's warning).
+- A stair descends from the end of the hall. Chapter One ends there.
 
 ## The central question
 

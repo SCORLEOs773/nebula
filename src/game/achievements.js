@@ -20,5 +20,22 @@ export const ACHIEVEMENTS = {
   },
   archivist: { title: "ARCHIVIST", text: "You recovered every crew fragment." },
   threshold: { title: "THRESHOLD", text: "You stood before the door." },
+  entered: {
+    title: "THROUGH THE DOOR",
+    text: "You stepped into the structure.",
+  },
+  echo_solved: {
+    title: "THE ECHO",
+    text: "You taught the structure your voice.",
+  },
+  kept: { title: "THE KEPT", text: "You heard all four MERIDIAN crew." },
+  first_choice: {
+    title: "A VOICE IN THE QUIET",
+    text: "You answered, or chose not to.",
+  },
+  chapter1: {
+    title: "CHAPTER ONE",
+    text: "You completed The Last Signal, part one.",
+  },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;

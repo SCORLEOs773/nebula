@@ -74,7 +74,7 @@ export default function Ship() {
     const cam = state.camera;
     const S = useGame.getState();
     const k = keys.current;
-    const onSurface = S.mode === "surface";
+    const onSurface = S.mode === "surface" || S.mode === "interior";
 
     // Mouse movement belongs to the player on foot, so only flight reads it here
     let mdx = 0;

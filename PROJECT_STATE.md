@@ -26,9 +26,14 @@
 - Journal is paged (, and . keys); log entries have headers
 - New achievements: wreck_found, archivist, threshold
 - Save includes fragments, wreckFound, atDoor, surface position
+- Walk-through door (ring half-buried), interior scene (Interior.jsx): corridor, antechamber, far gate, hall
+- Echo puzzle (echo.js), 4 pylons with glyphs, pedestal, seeded melody
+- 4 Kept crew figures with journal entries, the Voice, first decision (1/2), chapter-one end overlay
+- New achievements: entered, echo_solved, kept, first_choice, chapter1 (13 total)
+- Save includes interior pose, puzzle state, kept, choice
 
 ## Next three tasks
 
-1. Door interior: first indoor environment, first puzzle (decode the glyphs; they appear on the ring)
-2. Resources + ship upgrades (progression loop): collectibles on the surface, upgrade bench
+1. Chapter Two: the stair (new location), consequences of the first choice (Control and the Voice react differently)
+2. Resources and ship upgrades (progression loop): collectibles on surfaces, upgrade bench
 3. Second system / jump drive: first reason to leave Vesper

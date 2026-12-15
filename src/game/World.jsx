@@ -92,7 +92,7 @@ function OrbitLine({ radius, highlight }) {
 
 export default function World() {
   const mode = useGame((s) => s.mode);
-  const inSpace = mode !== "surface";
+  const inSpace = mode === "flight" || mode === "descent";
   return (
     <>
       {inSpace && <color attach="background" args={["#02030a"]} />}

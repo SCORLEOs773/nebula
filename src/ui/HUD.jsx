@@ -3,7 +3,9 @@ import { useGame } from "../game/store";
 import { SYSTEM, PLANET_TYPES } from "../game/systemGen";
 import { toggleMute, toggleBlip } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
-import { FRAGMENTS } from "../game/lore";
+import { FRAGMENTS, KEPT, DECISION } from "../game/lore";
+import { ROUNDS } from "../game/echo";
+import { ACHIEVEMENT_COUNT } from "../game/achievements";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 
@@ -24,6 +26,15 @@ export default function HUD() {
   const prompt = useGame((s) => s.prompt);
   const surf = useGame((s) => s.surf);
   const fragments = useGame((s) => s.fragments);
+  const kept = useGame((s) => s.kept);
+  const echoStatus = useGame((s) => s.echoStatus);
+  const echoRound = useGame((s) => s.echoRound);
+  const echoStep = useGame((s) => s.echoStep);
+  const decisionOpen = useGame((s) => s.decisionOpen);
+  const chapterEnd = useGame((s) => s.chapterEnd);
+  const choice = useGame((s) => s.choice);
+  const ach = useGame((s) => s.achievements);
+  const secs = useGame((s) => s.playSeconds);
   const setPhase = useGame((s) => s.setPhase);
 
   useEffect(() => {
@@ -32,7 +43,10 @@ export default function HUD() {
         if (document.pointerLockElement) document.exitPointerLock();
         setPhase("menu");
       }
-      if (useGame.getState().phase !== "playing") return;
+      const st = useGame.getState();
+      if (st.phase !== "playing") return;
+      if (e.code === "Enter" && st.chapterEnd)
+        useGame.setState({ chapterEnd: false });
       if (e.code === "KeyJ") {
         toggleBlip();
         useGame.setState((s) => ({ showJournal: !s.showJournal }));
@@ -48,16 +62,26 @@ export default function HUD() {
   if (phase !== "playing") return null;
 
   const flying = mode === "flight";
-  const onFoot = mode === "surface";
+  const onFoot = mode === "surface" || mode === "interior";
   const target =
     flying && lockedId ? SYSTEM.planets.find((p) => p.id === lockedId) : null;
   const done = target && scanned[target.id];
   const surveyed = Object.keys(scanned).length;
   const fragCount = Object.keys(fragments).length;
+  const keptCount = Object.keys(kept).length;
 
   const hint = onFoot
     ? `Mouse look · WASD walk · Shift run · E interact · J journal · M ${muted ? "unmute" : "mute"} · Esc pause`
     : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend · J journal · M ${muted ? "unmute" : "mute"} · Esc pause`;
+
+  const stat = (label, value) => (
+    <div>
+      <div style={{ fontSize: 10, letterSpacing: 4, opacity: 0.5 }}>
+        {label}
+      </div>
+      <div style={{ fontSize: 22, marginTop: 6 }}>{value}</div>
+    </div>
+  );
 
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none" }}>
@@ -154,7 +178,7 @@ export default function HUD() {
       )}
 
       {/* Waypoint to the structure (surface) */}
-      {onFoot && surf && (
+      {mode === "surface" && surf && (
         <div
           style={{
             position: "absolute",
@@ -210,6 +234,46 @@ export default function HUD() {
         </div>
       )}
 
+      {/* The Echo puzzle */}
+      {mode === "interior" &&
+        (echoStatus === "listen" ||
+          echoStatus === "input" ||
+          echoStatus === "wait") && (
+          <div style={{ position: "absolute", bottom: 24, left: 24 }}>
+            <div style={{ fontSize: 10, letterSpacing: 4, opacity: 0.55 }}>
+              THE ECHO · ROUND {echoRound + 1}/{ROUNDS.length}
+            </div>
+            <div
+              style={{
+                fontSize: 22,
+                letterSpacing: 6,
+                marginTop: 4,
+                color: echoStatus === "input" ? "#9fe3b0" : "#ffb347",
+              }}
+            >
+              {echoStatus === "input"
+                ? "REPEAT IT"
+                : echoStatus === "listen"
+                  ? "LISTEN"
+                  : ". . ."}
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              {Array.from({ length: ROUNDS[echoRound] }).map((_, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: "50%",
+                    border: "1px solid #5ad1ff",
+                    background: i < echoStep ? "#5ad1ff" : "transparent",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
       {/* Controls hint */}
       <div
         style={{
@@ -251,6 +315,18 @@ export default function HUD() {
             CREW FRAGMENTS {fragCount} / {FRAGMENTS.length}
           </div>
         )}
+        {mode === "interior" && (
+          <div
+            style={{
+              fontSize: 11,
+              letterSpacing: 4,
+              opacity: 0.55,
+              marginTop: 6,
+            }}
+          >
+            VOICES HEARD {keptCount} / {KEPT.length}
+          </div>
+        )}
       </div>
 
       {/* Landing prompt */}
@@ -276,7 +352,7 @@ export default function HUD() {
         </div>
       )}
 
-      {/* Interaction prompt (surface) */}
+      {/* Interaction prompt (on foot) */}
       {onFoot && prompt && (
         <div
           style={{
@@ -361,6 +437,153 @@ export default function HUD() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* Decision */}
+      {decisionOpen && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,3,10,0.55)",
+          }}
+        >
+          <div
+            style={{
+              width: "min(520px, 90vw)",
+              padding: "28px 34px",
+              background: "rgba(0,6,18,0.94)",
+              border: "1px solid #ffb347",
+              textAlign: "center",
+              boxShadow: "0 0 40px rgba(255,179,71,0.2)",
+            }}
+          >
+            <div style={{ fontSize: 11, letterSpacing: 6, color: "#ffb347" }}>
+              ▒ THE VOICE WAITS ▒
+            </div>
+            <div
+              style={{ fontSize: 17, margin: "16px 0 26px", lineHeight: 1.6 }}
+            >
+              {DECISION.question}
+            </div>
+            {DECISION.options.map((o) => (
+              <div
+                key={o.id}
+                style={{
+                  margin: "10px 0",
+                  padding: "12px 16px",
+                  border: "1px solid rgba(207,232,255,0.25)",
+                  textAlign: "left",
+                }}
+              >
+                <span style={{ color: "#ffb347", letterSpacing: 3 }}>
+                  [{o.key}]
+                </span>{" "}
+                <span style={{ letterSpacing: 3 }}>
+                  {o.label.toUpperCase()}
+                </span>
+                <div style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+                  {o.sub}
+                </div>
+              </div>
+            ))}
+            <div
+              style={{
+                marginTop: 14,
+                fontSize: 11,
+                letterSpacing: 3,
+                opacity: 0.45,
+              }}
+            >
+              PRESS 1 OR 2
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chapter complete */}
+      {chapterEnd && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            background:
+              "radial-gradient(circle at 50% 40%, rgba(10,22,40,0.95), rgba(2,4,10,0.98))",
+          }}
+        >
+          <div style={{ fontSize: 12, letterSpacing: 10, color: "#ffb347" }}>
+            CHAPTER ONE
+          </div>
+          <div
+            style={{
+              fontSize: "clamp(34px, 6vw, 64px)",
+              fontWeight: 200,
+              letterSpacing: 14,
+              margin: "14px 0 6px",
+            }}
+          >
+            THE LAST SIGNAL
+          </div>
+          <div style={{ fontSize: 12, letterSpacing: 6, opacity: 0.6 }}>
+            COMPLETE
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: 34,
+              margin: "38px 0",
+              flexWrap: "wrap",
+              justifyContent: "center",
+            }}
+          >
+            {stat("SURVEY", `${surveyed}/${SYSTEM.planets.length}`)}
+            {stat("FRAGMENTS", `${fragCount}/${FRAGMENTS.length}`)}
+            {stat("VOICES", `${keptCount}/${KEPT.length}`)}
+            {stat("★", `${Object.keys(ach).length}/${ACHIEVEMENT_COUNT}`)}
+            {stat("TIME", `${Math.max(1, Math.round(secs / 60))} MIN`)}
+          </div>
+          <div
+            style={{
+              fontSize: 13,
+              letterSpacing: 3,
+              color: "#ffb347",
+              marginBottom: 18,
+            }}
+          >
+            {choice === "answered"
+              ? "YOU ANSWERED THE VOICE"
+              : "YOU STAYED SILENT"}
+          </div>
+          <div
+            style={{
+              fontSize: 13,
+              opacity: 0.6,
+              maxWidth: 460,
+              lineHeight: 1.8,
+            }}
+          >
+            The stair continues down, and so does the story. Anything you missed
+            is still out there.
+          </div>
+          <div
+            style={{
+              marginTop: 34,
+              fontSize: 12,
+              letterSpacing: 5,
+              color: "#9fe3b0",
+            }}
+          >
+            PRESS ENTER · KEEP EXPLORING
+          </div>
         </div>
       )}
 

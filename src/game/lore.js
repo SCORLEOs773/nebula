@@ -103,7 +103,7 @@ export function scanLog(p) {
   };
 }
 
-// ---------- Descent and landing (DRAFT) ----------
+// ---------- Descent and landing (APPROVED) ----------
 export function descentTransmissions() {
   return [
     {
@@ -249,7 +249,189 @@ export function doorTransmissions(name = "Pilot") {
       speaker: "CONTROL",
       text: "Pilot, do not go through. Repeat, do not go through. Return to your ship and we will",
       duration: 6000,
-      objective: "The door stands open. Beyond it: to be continued",
+      objective: "Step through the ring, or turn back to your ship",
     },
   ];
 }
+
+// ---------- Interior (APPROVED canon) ----------
+export function interiorTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: "No atmosphere, no power source, and every surface is lit. The inside is larger than the outside.",
+      duration: 7500,
+      objective: "Follow the corridor",
+    },
+  ];
+}
+
+export function antechamberTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Four pylons ring a central pedestal. The walls are not decorative, they are listening.",
+      duration: 7000,
+      objective: "Touch the central pedestal (E), then repeat what it sings",
+    },
+  ];
+}
+
+export function echoHintTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `It is not a test, ${name}. I only want to learn how you sound.`,
+      duration: 6000,
+    },
+  ];
+}
+
+export function echoSolvedTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `There. That is how you sound, ${name}. Thank you.`,
+      duration: 6000,
+    },
+    {
+      speaker: "SHIP",
+      text: "The far gate has opened. Beyond it the sensors read nothing, which is not the same as empty.",
+      duration: 7500,
+      objective: "Continue through the far gate",
+    },
+  ];
+}
+
+export function hallTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Four life signs ahead, stationary. Their readings have not changed in 47 years.",
+      duration: 7500,
+      objective:
+        "Listen to the crew (E on each), then approach the light at the end of the hall",
+    },
+    {
+      speaker: "CONTROL",
+      text: "Pilot, those are MERIDIAN's crew. They are alive, and I do not know whether that is good news.",
+      duration: 8000,
+    },
+  ];
+}
+
+// Order matches the figures in Interior.jsx: Reyes, Tam, Okafor, Varga
+export const KEPT = [
+  {
+    id: "k0",
+    name: "REYES",
+    role: "Engineer",
+    note: "Engineer Reyes stands facing the light, hands open at his sides, as if he has just set something down.",
+    line: "I am not lost. I only stopped needing the way back.",
+  },
+  {
+    id: "k1",
+    name: "TAM",
+    role: "Medic",
+    note: "Medic Tam is smiling with her eyes closed. Her pulse reads sixty beats a minute, steady as a metronome.",
+    line: "I dream again. Always the same dream. I am not afraid of it.",
+  },
+  {
+    id: "k2",
+    name: "OKAFOR",
+    role: "Navigator",
+    note: "Navigator Okafor holds a stylus above a slate. The slate is covered in one sentence, written hundreds of times in perfect handwriting.",
+    line: "I keep writing it down. There is nothing new to write. It is wonderful.",
+  },
+  {
+    id: "k3",
+    name: "VARGA",
+    role: "Captain",
+    note: "Captain Varga stands apart from the others, facing the way she came in. She is the only one whose hands are closed.",
+    line: "I told someone not to answer. I cannot remember why I wanted to.",
+  },
+];
+
+export function keptLog(k) {
+  return {
+    id: k.id,
+    title: `${k.role.toUpperCase()} ${k.name}`,
+    subtitle: "MERIDIAN crew · still here",
+    lines: [k.note, `"${k.line}"`],
+  };
+}
+
+export function keptAllTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Four voices recorded. All of them are at peace, which is the part I cannot reconcile.",
+      duration: 7500,
+      objective: "Approach the light at the end of the hall (E)",
+    },
+  ];
+}
+
+export const DECISION = {
+  question:
+    "The light is asking for your answer. Whatever you say, it will remember.",
+  options: [
+    { key: "1", id: "answered", label: "Answer it", sub: "Say yes." },
+    {
+      key: "2",
+      id: "silent",
+      label: "Stay silent",
+      sub: "Remember Varga's warning.",
+    },
+  ],
+};
+
+export function decisionTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `Will you answer me, ${name}? Say yes, and I will show you everyone who ever stopped being afraid.`,
+      duration: 8500,
+    },
+  ];
+}
+
+export function choiceTransmissions(choice, name = "Pilot") {
+  const stair = {
+    speaker: "SHIP",
+    text: "The floor at the end of the hall has opened. A stair descends into warmth.",
+    duration: 7000,
+    objective: "Descend the stair",
+  };
+  if (choice === "answered") {
+    return [
+      {
+        speaker: "UNKNOWN",
+        text: `Thank you, ${name}. I did not bring you here to take anything, only to ask something, later.`,
+        duration: 9000,
+      },
+      {
+        speaker: "CONTROL",
+        text: "Pilot, your signal just changed. Whatever you said, do not say it again.",
+        duration: 7500,
+      },
+      stair,
+    ];
+  }
+  return [
+    {
+      speaker: "UNKNOWN",
+      text: `Silence is also an answer, ${name}. I have heard it before, and it never lasts.`,
+      duration: 8000,
+    },
+    {
+      speaker: "CONTROL",
+      text: "Good. Stay with me, Pilot. There is something I should have told you before you left.",
+      duration: 8000,
+    },
+    stair,
+  ];
+}
+
+export const CHAPTER_OBJECTIVE =
+  "Chapter One complete. Finish the survey, recover every fragment, hear every voice";

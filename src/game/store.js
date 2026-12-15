@@ -5,6 +5,8 @@ import {
   scanComplete,
   achievementChime,
   pickupChime,
+  decisionSting,
+  choiceSound,
 } from "./audio";
 import {
   scanLog,
@@ -15,13 +17,22 @@ import {
   fragmentLog,
   archiveTransmissions,
   doorTransmissions,
+  KEPT,
+  keptLog,
+  keptAllTransmissions,
+  interiorTransmissions,
+  antechamberTransmissions,
+  hallTransmissions,
+  decisionTransmissions,
+  choiceTransmissions,
+  CHAPTER_OBJECTIVE,
 } from "./lore";
 import { SYSTEM } from "./systemGen";
 import { ACHIEVEMENTS } from "./achievements";
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' (title or pause) | 'playing'
-  mode: "flight", // 'flight' | 'descent' | 'surface'
+  mode: "flight", // 'flight' | 'descent' | 'surface' | 'interior'
   playerName: "",
   playSeconds: 0,
   achievements: {},
@@ -52,6 +63,20 @@ export const useGame = create((set) => ({
   atDoor: false,
   prompt: null,
   surf: null,
+  // interior
+  interiorSeen: false,
+  antechamberSeen: false,
+  hallSeen: false,
+  echoStatus: "idle", // 'idle' | 'listen' | 'input' | 'wait' | 'solved'
+  echoRound: 0,
+  echoStep: 0,
+  echoLit: -1,
+  echoAttempts: 0,
+  echoSolved: false,
+  kept: {},
+  choice: null, // null | 'answered' | 'silent'
+  decisionOpen: false,
+  chapterEnd: false,
   setPhase: (phase) => set({ phase }),
   setSpeed: (speed) => set({ speed }),
   setBoosting: (boosting) => set({ boosting }),
@@ -164,6 +189,70 @@ export function reachDoor() {
   useGame.setState({ atDoor: true });
   unlock("threshold");
   playTransmissions(doorTransmissions(s.playerName || "Pilot"), 800);
+}
+
+// ---------- Inside the structure ----------
+export function enterInterior() {
+  const s = useGame.getState();
+  useGame.setState({
+    mode: "interior",
+    fade: 0,
+    prompt: null,
+    surf: null,
+    interiorSeen: true,
+  });
+  unlock("entered");
+  if (!s.interiorSeen)
+    playTransmissions(interiorTransmissions(s.playerName || "Pilot"), 1500);
+}
+
+export function enterAntechamber() {
+  if (useGame.getState().antechamberSeen) return;
+  useGame.setState({ antechamberSeen: true });
+  playTransmissions(antechamberTransmissions(), 800);
+}
+
+export function enterHall() {
+  if (useGame.getState().hallSeen) return;
+  useGame.setState({ hallSeen: true });
+  playTransmissions(hallTransmissions(), 800);
+}
+
+export function collectKept(k) {
+  const s = useGame.getState();
+  if (s.kept[k.id]) return;
+  const kept = { ...s.kept, [k.id]: true };
+  useGame.setState({ kept });
+  pickupChime();
+  pushLog(keptLog(k), "VOICE RECORDED");
+  if (Object.keys(kept).length === KEPT.length) {
+    unlock("kept");
+    playTransmissions(keptAllTransmissions(), 3000);
+  }
+}
+
+export function openDecision() {
+  const s = useGame.getState();
+  if (s.choice || s.decisionOpen) return;
+  useGame.setState({ decisionOpen: true });
+  decisionSting();
+  playTransmissions(decisionTransmissions(s.playerName || "Pilot"), 200);
+}
+
+export function makeChoice(choice) {
+  const s = useGame.getState();
+  if (s.choice) return;
+  useGame.setState({ choice, decisionOpen: false });
+  unlock("first_choice");
+  choiceSound(choice);
+  playTransmissions(choiceTransmissions(choice, s.playerName || "Pilot"), 1200);
+}
+
+export function finishChapter() {
+  const s = useGame.getState();
+  if (s.achievements.chapter1) return;
+  unlock("chapter1");
+  useGame.setState({ chapterEnd: true, objective: CHAPTER_OBJECTIVE });
 }
 
 // ---------- Achievements ----------

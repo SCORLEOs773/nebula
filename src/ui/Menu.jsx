@@ -46,6 +46,7 @@ const SURFACE_KEYS = [
   ["W A S D", "Walk"],
   ["Shift", "Run"],
   ["E", "Interact"],
+  ["1 / 2", "Choose"],
   ["J", "Journal"],
   ["M", "Mute"],
 ];
@@ -130,12 +131,15 @@ export default function Menu() {
   // ---------------- PAUSE SCREEN ----------------
   if (sessionActive) {
     const where =
-      mode === "surface"
-        ? `ON THE SURFACE · ${SYSTEM.planets.find((p) => p.anchor).name.toUpperCase()}`
-        : mode === "descent"
-          ? "DESCENDING"
-          : `IN ORBIT · ${SYSTEM.title.toUpperCase()}`;
-    const keys = mode === "surface" ? SURFACE_KEYS : FLIGHT_KEYS;
+      mode === "interior"
+        ? "INSIDE THE STRUCTURE"
+        : mode === "surface"
+          ? `ON THE SURFACE · ${SYSTEM.planets.find((p) => p.anchor).name.toUpperCase()}`
+          : mode === "descent"
+            ? "DESCENDING"
+            : `IN ORBIT · ${SYSTEM.title.toUpperCase()}`;
+    const keys =
+      mode === "surface" || mode === "interior" ? SURFACE_KEYS : FLIGHT_KEYS;
     const stat = (label, value) => (
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 10, letterSpacing: 3, opacity: 0.5 }}>

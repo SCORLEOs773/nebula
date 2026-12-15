@@ -1,7 +1,13 @@
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { useGame, collectFragment, inspectWreck, reachDoor } from "./store";
+import {
+  useGame,
+  collectFragment,
+  inspectWreck,
+  reachDoor,
+  enterInterior,
+} from "./store";
 import { SYSTEM } from "./systemGen";
 import {
   heightAt,
@@ -15,7 +21,7 @@ import {
 } from "./terrain";
 import { useControls } from "./useControls";
 import { mouse } from "./input";
-import { surfacePose } from "./save";
+import { surfacePose, interiorPose } from "./save";
 import { FRAGMENTS } from "./lore";
 import { setWind, footstep, doorPulse } from "./audio";
 import Atmosphere from "./Atmosphere";
@@ -311,6 +317,8 @@ function Fragments() {
   );
 }
 
+const RING_Y = 14; // ring centre height: the lower half is buried, leaving a walkable opening
+
 function Door() {
   const { x, z, h } = SITES.door;
   const ringMat = useRef();
@@ -324,7 +332,7 @@ function Door() {
     () =>
       Array.from({ length: 14 }, (_, i) => {
         const a = (i / 14) * Math.PI * 2;
-        return { x: Math.cos(a) * 22, y: 26 + Math.sin(a) * 22, rot: a };
+        return { x: Math.cos(a) * 22, y: RING_Y + Math.sin(a) * 22, rot: a };
       }),
     [],
   );
@@ -351,15 +359,15 @@ function Door() {
   const dark = { color: "#10141c", metalness: 0.9, roughness: 0.35 };
   return (
     <group position={[x, h, z]}>
-      <mesh position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[40, 44, 1.4, 48]} />
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[40, 44, 0.3, 48]} />
         <meshStandardMaterial color="#0d1118" metalness={0.6} roughness={0.5} />
       </mesh>
-      <mesh position={[0, 26, 0]}>
+      <mesh position={[0, RING_Y, 0]}>
         <torusGeometry args={[22, 3, 20, 96]} />
         <meshStandardMaterial {...dark} />
       </mesh>
-      <mesh position={[0, 26, 0.3]}>
+      <mesh position={[0, RING_Y, 0.3]}>
         <torusGeometry args={[19.2, 0.35, 12, 96]} />
         <meshBasicMaterial ref={ringMat} color="#5ad1ff" toneMapped={false} />
       </mesh>
@@ -373,7 +381,7 @@ function Door() {
           <boxGeometry args={[1.0, 3.0, 0.4]} />
         </mesh>
       ))}
-      <mesh position={[0, 26, 0.2]}>
+      <mesh position={[0, RING_Y, 0.2]}>
         <circleGeometry args={[19, 64]} />
         <meshBasicMaterial
           ref={discMat}
@@ -525,8 +533,16 @@ function Player() {
     push(SITES.ship.x, SITES.ship.z, 6);
     push(SITES.wreck.x, SITES.wreck.z, 8);
     const D = SITES.door;
-    if (Math.abs(s.x - D.x) < 26 && Math.abs(s.z - D.z) < 5)
+    // The ring's legs are solid, but the opening between them is a way in
+    const adx = Math.abs(s.x - D.x);
+    if (adx > 14 && adx < 27 && Math.abs(s.z - D.z) < 5)
       s.z = s.z > D.z ? D.z + 5 : D.z - 5;
+    if (!s.lifting && adx < 13 && s.z < D.z + 1.5 && s.z > D.z - 10) {
+      s.lifting = true;
+      interiorPose.valid = false;
+      useGame.setState({ fade: 1, prompt: null });
+      setTimeout(() => enterInterior(), 1400);
+    }
 
     // Ground + head bob + footsteps
     s.y += (heightAt(s.x, s.z) + 1.75 - s.y) * (1 - Math.exp(-14 * dt));

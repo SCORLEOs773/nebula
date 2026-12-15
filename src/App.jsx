@@ -16,6 +16,7 @@ import { introTransmissions } from "./game/lore";
 import { setupInput } from "./game/input";
 import { initAudio } from "./game/audio";
 import { saveGame } from "./game/save";
+import Interior from "./game/Interior";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
@@ -53,6 +54,9 @@ export default function App() {
         Object.keys(s.fragments).length,
         s.wreckFound,
         s.atDoor,
+        Object.keys(s.kept).length,
+        s.echoSolved,
+        s.choice,
         s.objective,
       ].join("|");
       if (sig !== prev) {
@@ -88,6 +92,7 @@ export default function App() {
         <Ship />
         <Scanner />
         {mode === "surface" && <Surface />}
+        {mode === "interior" && <Interior />}
         <EffectComposer>
           <Bloom luminanceThreshold={0.7} intensity={1.1} mipmapBlur />
         </EffectComposer>

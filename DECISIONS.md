@@ -17,3 +17,8 @@
 - Surface terrain is one 1700 m heightfield (terrain.js) ringed by mountains, with flat sites for ship/wreck/door. Chunk streaming comes later if we need larger areas.
 - Pause screen is separate from the title screen (Menu.jsx). Title view state never leaks into pause.
 - Star and system are named (STAR in systemGen.js). System name = star name. Planets have designations.
+- Game modes: 'flight' | 'descent' | 'surface' | 'interior'. The interior is its own scene (Interior.jsx) with its own lights, fog and walkable layout (walkable() function).
+- The ring is half-buried (RING_Y = 14) so the opening is a real doorway.
+- The Echo puzzle logic lives in echo.js (seeded melody, 3 rounds: 3/4/6 notes). Visuals in Interior.jsx read store.echoLit/echoStatus.
+- First decision stored as store.choice ('answered' | 'silent'). Persisted. Later chapters should read it.
+- Chapter end is an overlay (store.chapterEnd); it does not stop the game. The player can keep exploring.

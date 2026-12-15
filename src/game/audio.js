@@ -474,3 +474,84 @@ export function doorPulse(vol = 1) {
   blip(48, 2.2, { gain: 0.28 * vol, slideTo: 32, rev: true });
   blip(96, 1.8, { type: "triangle", gain: 0.08 * vol, delay: 0.1, rev: true });
 }
+
+// ---------- Interior ----------
+let hum = null;
+
+export function setHum(level) {
+  if (!ctx) return;
+  if (!hum) {
+    if (level <= 0) return;
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(master);
+    out.connect(reverbSend);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 260;
+    lp.connect(out);
+    [
+      [73.4, "sine"],
+      [73.9, "sine"],
+      [110.2, "triangle"],
+    ].forEach(([f, type]) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      o.connect(lp);
+      o.start();
+    });
+    hum = { out };
+  }
+  hum.out.gain.setTargetAtTime(level * 0.12, ctx.currentTime, 0.6);
+}
+
+export function stepMetal(run) {
+  burst(0.07, 900 + Math.random() * 300, 3, run ? 0.1 : 0.07);
+  blip(140 + Math.random() * 30, 0.06, { gain: 0.04 });
+}
+
+// The Echo: one tone per pylon
+const ECHO_NOTES = [261.63, 329.63, 392.0, 523.25];
+export function echoTone(i) {
+  const f = ECHO_NOTES[i];
+  blip(f, 1.1, { gain: 0.11, rev: true });
+  blip(f * 2, 0.8, { type: "triangle", gain: 0.04, rev: true });
+  blip(f / 2, 1.4, { gain: 0.05, rev: true });
+}
+export function echoWrong() {
+  blip(110, 0.5, { type: "sawtooth", gain: 0.1, slideTo: 70, rev: true });
+  burst(0.3, 300, 2, 0.1);
+}
+export function echoRoundUp() {
+  [392, 523.25, 659.25].forEach((f, i) =>
+    blip(f, 0.5, { gain: 0.08, delay: i * 0.09, rev: true }),
+  );
+}
+export function echoSolvedSound() {
+  [130.81, 196, 261.63, 329.63, 392, 523.25].forEach((f, i) =>
+    blip(f, 2.8, { gain: 0.07, delay: i * 0.12, rev: true }),
+  );
+  blip(45, 3, { gain: 0.25, slideTo: 30, rev: true });
+}
+export function gateOpenSound() {
+  burst(1.4, 150, 0.8, 0.3);
+  blip(60, 2.2, { gain: 0.2, slideTo: 38, rev: true });
+}
+
+// The decision
+export function decisionSting() {
+  blip(65, 2.4, { type: "sawtooth", gain: 0.1, slideTo: 98, rev: true });
+  blip(98, 2.4, { type: "triangle", gain: 0.06, delay: 0.2, rev: true });
+}
+export function choiceSound(kind) {
+  if (kind === "answered") {
+    [261.63, 329.63, 392, 523.25].forEach((f, i) =>
+      blip(f, 2.4, { gain: 0.06, delay: i * 0.15, rev: true }),
+    );
+    blip(55, 2.5, { gain: 0.2, slideTo: 41, rev: true });
+  } else {
+    blip(49, 1.8, { gain: 0.22, slideTo: 34, rev: true });
+    burst(0.6, 180, 1, 0.18);
+  }
+}

@@ -12,6 +12,8 @@ export const shipPose = {
 };
 // Surface.jsx writes the on-foot position here.
 export const surfacePose = { x: 0, z: -14, yaw: 0, valid: false };
+// Interior.jsx writes the position inside the structure here.
+export const interiorPose = { x: 0, z: -4, yaw: 0, valid: false };
 
 export function readSave() {
   try {
@@ -51,11 +53,23 @@ export function saveGame() {
         fragments: s.fragments,
         wreckFound: s.wreckFound,
         atDoor: s.atDoor,
+        interiorSeen: s.interiorSeen,
+        antechamberSeen: s.antechamberSeen,
+        hallSeen: s.hallSeen,
+        echoSolved: s.echoSolved,
+        kept: s.kept,
+        choice: s.choice,
         surface: {
           x: surfacePose.x,
           z: surfacePose.z,
           yaw: surfacePose.yaw,
           valid: surfacePose.valid,
+        },
+        interior: {
+          x: interiorPose.x,
+          z: interiorPose.z,
+          yaw: interiorPose.yaw,
+          valid: interiorPose.valid,
         },
         pose: { pos: shipPose.pos, quat: shipPose.quat },
         universeTime: shipPose.t + timeRef.offset,
@@ -76,6 +90,7 @@ export function loadGame() {
   shipPose.quat = [...d.pose.quat];
   shipPose.pending = d.pose;
   if (d.surface) Object.assign(surfacePose, d.surface);
+  if (d.interior) Object.assign(interiorPose, d.interior);
 
   useGame.setState({
     playerName: d.playerName,
@@ -88,9 +103,27 @@ export function loadGame() {
     fragments: d.fragments || {},
     wreckFound: !!d.wreckFound,
     atDoor: !!d.atDoor,
+    interiorSeen: !!d.interiorSeen,
+    antechamberSeen: !!d.antechamberSeen,
+    hallSeen: !!d.hallSeen,
+    echoSolved: !!d.echoSolved,
+    echoStatus: d.echoSolved ? "solved" : "idle",
+    echoRound: 0,
+    echoStep: 0,
+    echoLit: -1,
+    echoAttempts: 0,
+    kept: d.kept || {},
+    choice: d.choice || null,
+    decisionOpen: false,
+    chapterEnd: false,
     introPlayed: true,
     // old saves used 'landed' for the touchdown screen
-    mode: d.mode === "surface" || d.mode === "landed" ? "surface" : "flight",
+    mode:
+      d.mode === "interior"
+        ? "interior"
+        : d.mode === "surface" || d.mode === "landed"
+          ? "surface"
+          : "flight",
     landState: "none",
     heat: 0,
     fade: 0,
