@@ -1,4 +1,4 @@
-# NEBULA — Lore Bible (DRAFT, owner approves changes)
+# NEBULA — Lore Bible (APPROVED, owner approves changes)
 
 Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty — something made it silent.
 
@@ -41,6 +41,12 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - Three nav-cores + resources = the Jump Core. The Voice's reaction: "You are building a way out. Do not leave without saying goodbye."
 - Resources: Ferrite and Lumen, from scans, surface nodes, wrecks.
 - The star is always known (Vesper, G2V); no scan required.
+- CHAPTER TWO, "The Way Out". Control removed Varga's warning itself, believing no pilot would walk through the door if they had read it. At the wreck it said it "did not know" who removed it: that was a lie. Thirty-one systems have gone silent and Control "wanted the answer more than it wanted the pilot safe". It still does not know who sent KITE, PENNANT and ARGO, never gave the order, and "stopped asking who did". (Still open: who is above Control.)
+- Aftermath: if the player answered, the Voice says it is still here; if silent, the Voice says the quiet will not last. Control promises the truth once the jump core is built.
+- After the confession the Voice says someone hid her warning, and asks the player to come back to the stair and say goodbye.
+- Below the stair is the Undercroft: a round chamber with the Voice at its centre and four echoes of the MERIDIAN crew, singing the same question: will you stay? The Voice's wording depends on the first choice.
+- The farewell: "Say goodbye" (the Voice: "I will remember how you sound") or "Leave without a word" (the Voice: "I heard you leave. That is also a way of saying it"). Stored as `farewell`: 'goodbye' | 'wordless'.
+- The stair then draws a chart: thirty-one dark points and one that is not. That one is the jump destination, "the thirty-second system": the one that has not yet gone silent. Control: "this time I will be listening" (goodbye) or "I think Varga would have approved" (wordless).
 
 ## The central question
 
@@ -69,6 +75,6 @@ Not only WHAT happened, but WHY, and whether it SHOULD be reversed.
 | -------------------------- | -------------- |
 | Transmissions              | Built (Step 3) |
 | Objective HUD              | Built (Step 3) |
-| Planet scan logs           | Next (Step 4)  |
+| Planet scan logs           | Built (Step 4) |
 | Environmental storytelling | Phase 2/3      |
 | Decisions/consequences     | Phase 3        |

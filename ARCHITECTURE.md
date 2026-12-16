@@ -9,6 +9,7 @@
 - game/systemGen.js (seeded system, planetPos, surfaceGravity), terrain.js (heightfield, sites, resource NODES), planetTexture.js, rng.js
 - game/Ship.jsx (flight, descent), Scanner.jsx, World.jsx, Planet.jsx, Derelicts.jsx, Surface.jsx (on foot), Interior.jsx (structure), echo.js (puzzle logic)
 - game/audio.js: all sound (Web Audio, no assets). input.js: pointer lock
+- game/deepSky.js: catalog of everything beyond Vesper. game/DeepSky.jsx renders it (mounted in World.jsx)
 - ui/: HUD, Menu (title + pause), Transmissions, ScanLog (journal), Toast, Profile, ShipSystems
 
 ## Conventions

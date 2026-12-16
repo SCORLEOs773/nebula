@@ -1,4 +1,4 @@
-# Project State (after Step 9)
+# Project State (after Step 10: Chapter Two)
 
 ## Stack
 
@@ -8,18 +8,21 @@ React + Vite + React Three Fiber + drei + postprocessing + Zustand. Hosting plan
 
 - Space flight (mouse aim), boost, engine trail, bloom, synthesized audio (audio.js)
 - Seeded system "Vesper" (star Vesper G2V, 5 planets), unknown until scanned; star is always known
-- Scanning, journal (paged), survey tracker, transmissions queue, achievements (18), toasts
+- Scanning, journal (paged), survey tracker, transmissions queue, achievements (21), toasts
 - Player name, profile, autosave/continue/new game, pause screen
 - Landing cinematic -> surface (terrain, first-person, jump with planet gravity, wreck, 5 fragments, 30 resource nodes, door)
 - Interior: corridor, antechamber, Echo puzzle, Hall of the Kept, Voice decision (1/2), Chapter One end overlay
+- Chapter Two, The Way Out: aftermath transmissions (branch on the first choice), Control's confession when the jump core is built, the stair opens into the Undercroft, the farewell decision (goodbye / wordless), chapter-end overlay with the jump destination. Old saves that finished Chapter One start it on load
+- Deep Sky: seeded backdrop (7 galaxies, 6 nebulae, a black hole, a pulsar, 150 stars plus 31 silent ones clustered in one patch of sky, the thirty-second system appears after the farewell), 5 nearby uncharted stars you can fly toward, an asteroid belt between planets III and IV, 2 comets
+- Chapter Two checklist under the objective, so the jump-core chain is spelled out in game
 - Progression: Ferrite/Lumen, Ship Systems (U): Engine Mk I-III, Scanner Mk I-III, Jump Core; 3 Authority derelicts (R to salvage)
 
 ## Next
 
-1. Chapter Two (consequences of the first choice; Control's secret; what the jump core is for)
-2. A second star system (destination for the jump core)
+1. Exploration mode + save slots + endless systems (nearby stars in deepSky.js are already seeds for the first destinations)
+2. Chapter Three: a second star system (the thirty-second system), the jump itself; read store.choice and store.farewell
 3. Surface hazards / threats, more upgrade uses (hull, shields)
 
 ## Known issues
 
-None reported.
+Chapter Two and Deep Sky are syntax-checked (the Deep Sky catalog is also tested in Node) but Deep Sky has not been seen in the browser yet. Test: finish Chapter One, press Enter, salvage/build the jump core, hear the confession, walk into the stair, press E in the Undercroft, press 1 or 2, wait for the overlay.

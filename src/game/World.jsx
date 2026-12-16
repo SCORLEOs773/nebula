@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { SYSTEM } from "./systemGen";
 import Planet from "./Planet";
 import Atmosphere from "./Atmosphere";
+import DeepSky from "./DeepSky.jsx";
 import { useGame } from "./store";
 
 // Stars stay centered on the camera so they always look infinitely far away.
@@ -100,6 +101,7 @@ export default function World() {
       <group visible={inSpace}>
         <ambientLight intensity={0.15} />
         <StarField />
+        <DeepSky />
         <Sun radius={SYSTEM.sunRadius} />
         {SYSTEM.planets.map((p) => (
           <group key={p.id}>

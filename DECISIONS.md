@@ -27,3 +27,16 @@
 - Derelicts are revealed by Scanner Mk II (a gating example: capability opens new places). Salvage key: R within 130 m.
 - Surface gravity = surfaceGravity(planet) in systemGen.js, used for jump height (Space).
 - The star is a targetable, always-known object (lockedId === 'star'), not scannable.
+- Chapter Two stages live in store.ch2Stage: 0 not started, 1 waiting for the jump core, 2 confession heard (stair open), 3 complete. The farewell is store.farewell ('goodbye' | 'wordless'). Both are persisted.
+- Chapter Two starts when the Chapter One overlay is dismissed (Enter). loadGame() calls resumeChapterTwo(), so old saves that already finished Chapter One start it too, and an interrupted confession or finish is resumed.
+- Control's confession is queued behind the jump core transmissions. Transmission lines may carry an optional onPlay callback that runs when that line starts, so sounds, achievements and journal entries line up with the words.
+- Canon: Control removed Varga's warning itself, and its earlier "I did not know" was a lie. It still does not know who sent KITE, PENNANT and ARGO.
+- The stair is solid until ch2Stage >= 2. Walking onto it fades out and moves the player to the Undercroft, 26 m lower (DEPTH in Interior.jsx). Walking back to the landing's north end returns them to the hall.
+- The farewell is opened with E in the Undercroft and answered with 1/2, like the first decision. It uses its own flag (farewellOpen) so the first decision cannot be affected. The chapter closes 24 seconds after the choice, or on load if the player left before it closed.
+- Chapter overlay text (Chapter One and Two) lives in lore.js, not in HUD.jsx.
+- New Game deletes the save and reloads the page, so new state needs no reset code.
+- Chapter Two spells out its requirements in game: a checklist under the objective (scanner, wrecks, jump core), a SHIP line listing the jump core cost, and a one-time hint when the player reaches the sealed stair. Only Scanner Mk II is needed for the wrecks; crew fragments and engine upgrades are not required.
+- Deep Sky (deepSky.js data, DeepSky.jsx rendering, mounted in World.jsx). Backdrop objects live on a shell that follows the camera and cannot be reached. Nearby stars, the asteroid belt and the comets are real world-space objects.
+- The 31 silent stars cluster in one patch of sky, and the thirty-second system (jump destination) sits at its edge, hidden until store.farewell is set.
+- The pulsar beam period is 6 seconds. The 47-second beat stays exclusive to the door.
+- NEAR_SYSTEMS entries carry a seed and reachable:false. When Exploration systems exist they become the first destinations.

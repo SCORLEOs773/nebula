@@ -11,10 +11,11 @@ import {
   CHAPTER_ONE_END,
   CHAPTER_TWO_END,
   FAREWELL,
+  CH2_CHECKLIST,
 } from "../game/lore";
 import { ROUNDS } from "../game/echo";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
-import { RESOURCES } from "../game/upgrades";
+import { RESOURCES, COSTS } from "../game/upgrades";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 const GRAVITY = surfaceGravity(ANCHOR);
@@ -49,6 +50,9 @@ export default function HUD() {
   const ach = useGame((s) => s.achievements);
   const secs = useGame((s) => s.playSeconds);
   const salvage = useGame((s) => s.salvage);
+  const upgrades = useGame((s) => s.upgrades);
+  const salvaged = useGame((s) => s.salvaged);
+  const ch2Stage = useGame((s) => s.ch2Stage);
   const gainFeed = useGame((s) => s.gainFeed);
   const setPhase = useGame((s) => s.setPhase);
 
@@ -339,6 +343,43 @@ export default function HUD() {
             <div style={{ fontSize: 15, marginTop: 4, maxWidth: 420 }}>
               {objective}
             </div>
+          </div>
+        )}
+        {ch2Stage === 1 && (
+          <div style={{ marginBottom: 14, maxWidth: 420 }}>
+            <div style={{ fontSize: 11, letterSpacing: 4, color: "#ffb347" }}>
+              {CH2_CHECKLIST.title}
+            </div>
+            {[
+              [
+                upgrades.scanner >= 1,
+                CH2_CHECKLIST.scanner,
+                CH2_CHECKLIST.scannerHint,
+              ],
+              [
+                Object.keys(salvaged).length >= DERELICTS.length,
+                `${CH2_CHECKLIST.wrecks} ${Object.keys(salvaged).length}/${DERELICTS.length}`,
+                CH2_CHECKLIST.wrecksHint,
+              ],
+              [
+                !!upgrades.jump,
+                CH2_CHECKLIST.core,
+                CH2_CHECKLIST.coreHint(COSTS.jump),
+              ],
+            ].map(([done, label, hint]) => (
+              <div
+                key={label}
+                style={{ marginTop: 8, fontSize: 13, opacity: done ? 0.45 : 1 }}
+              >
+                <span style={{ color: done ? "#9fe3b0" : "#ffb347" }}>
+                  {done ? "✓" : "○"}
+                </span>{" "}
+                {label}
+                <div style={{ fontSize: 11, opacity: 0.6, marginLeft: 18 }}>
+                  {hint}
+                </div>
+              </div>
+            ))}
           </div>
         )}
         <div style={{ fontSize: 11, letterSpacing: 4, opacity: 0.55 }}>

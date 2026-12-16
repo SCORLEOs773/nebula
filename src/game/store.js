@@ -42,6 +42,7 @@ import {
   confessionTransmissions,
   farewellTransmissions,
   farewellResultTransmissions,
+  stairSealedTransmissions,
 } from "./lore";
 import { SYSTEM } from "./systemGen";
 import { ACHIEVEMENTS } from "./achievements";
@@ -373,9 +374,11 @@ export function startChapterTwo() {
   if (s.ch2Stage > 0) return;
   const built = !!s.upgrades.jump;
   const objective =
-    Object.keys(s.salvaged).length >= DERELICTS.length
-      ? CH2_OBJECTIVES.build
-      : CH2_OBJECTIVES.salvage;
+    s.upgrades.scanner < 1
+      ? CH2_OBJECTIVES.scanner
+      : Object.keys(s.salvaged).length >= DERELICTS.length
+        ? CH2_OBJECTIVES.build
+        : CH2_OBJECTIVES.salvage;
   const lines = chapterTwoTransmissions(
     s.choice,
     s.playerName || "Pilot",
@@ -429,6 +432,7 @@ export function resumeChapterTwo() {
   if (!s.achievements.chapter1) return;
   if (s.ch2Stage === 0) startChapterTwo();
   else if (s.ch2Stage === 1 && s.upgrades.jump) confess();
+  else if (s.ch2Stage === 2 && s.farewell) finishChapterTwo();
 }
 
 // The farewell decision (below the stair)
@@ -464,6 +468,14 @@ export function finishChapterTwo() {
     ch2End: true,
     objective: CH2_OBJECTIVES.done,
   });
+}
+
+// Said once per session when the player walks up to the stair before it is open
+let sealedHinted = false;
+export function stairSealedHint() {
+  if (sealedHinted || useGame.getState().ch2Stage >= 2) return;
+  sealedHinted = true;
+  playTransmissions(stairSealedTransmissions(), 500);
 }
 
 // ---------- Achievements ----------

@@ -59,6 +59,8 @@ export default function App() {
         Object.keys(s.kept).length,
         s.echoSolved,
         s.choice,
+        s.ch2Stage,
+        s.farewell,
         s.resources.ferrite + s.resources.lumen,
         s.upgrades.engine + s.upgrades.scanner + (s.upgrades.jump ? 1 : 0),
         Object.keys(s.nodes).length,

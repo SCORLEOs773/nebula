@@ -1,6 +1,6 @@
 // ALL in-game story text lives here. Read LORE.md before editing.
 import { SYSTEM, PLANET_TYPES } from "./systemGen";
-import { ENGINE } from "./upgrades";
+import { ENGINE, COSTS } from "./upgrades";
 
 export const SPEAKERS = {
   CONTROL: { label: "EXPLORATION AUTHORITY", color: "#5ad1ff" },
@@ -578,8 +578,10 @@ export const CHAPTER_ONE_END = {
 // Canon: Control removed Varga's warning itself. It believed no pilot would walk
 // through the door if they had read it. It still does not know who is above it.
 export const CH2_OBJECTIVES = {
+  scanner:
+    "Install Scanner Mk II in Ship Systems (U). It reveals the Authority wrecks near the fourth planet",
   salvage:
-    "Salvage the three Authority wrecks near the fourth planet, then build the jump core (U)",
+    "Salvage the Authority wrecks around the fourth planet: fly within 130 m and press R",
   build: "Build the jump core in Ship Systems (U)",
   confessed: "Return to the structure and take the stair down",
   done: "Chapter Two complete. The jump core now holds a destination",
@@ -587,6 +589,20 @@ export const CH2_OBJECTIVES = {
 
 // Plays when the Chapter One overlay is dismissed. Branches on the first choice.
 export function chapterTwoTransmissions(choice, name = "Pilot", built = false) {
+  const lines = chapterTwoVoices(choice, name, built);
+  if (built) return lines;
+  // Spell out how to get there, once
+  return [
+    ...lines,
+    {
+      speaker: "SHIP",
+      text: `The jump core needs three Authority navigation cores, ${COSTS.jump.ferrite} ferrite and ${COSTS.jump.lumen} lumen. Scanner Mk II will show where the cores are.`,
+      duration: 10000,
+    },
+  ];
+}
+
+function chapterTwoVoices(choice, name = "Pilot", built = false) {
   if (choice === "answered") {
     return [
       {
@@ -751,3 +767,26 @@ export const CHAPTER_TWO_END = {
   body: "The jump itself waits for Chapter Three. Until then, Vesper is yours to finish.",
   prompt: "PRESS ENTER · KEEP EXPLORING",
 };
+
+// Shown under the objective while Chapter Two waits for the jump core
+export const CH2_CHECKLIST = {
+  title: "TO OPEN THE STAIR",
+  scanner: "Scanner Mk II installed",
+  scannerHint: "Ship Systems (U). Without it the wrecks stay invisible",
+  wrecks: "Authority wrecks salvaged",
+  wrecksHint: "Orbiting the fourth planet. Within 130 m, press R",
+  core: "Jump core built",
+  coreHint: (c) =>
+    `Ship Systems (U). Needs all three navigation cores, ${c.ferrite} ferrite, ${c.lumen} lumen`,
+};
+
+// The stair stays sealed until the jump core exists and Control has confessed
+export function stairSealedTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "The stair does not respond. The structure seems to be waiting until you have a way out.",
+      duration: 7500,
+    },
+  ];
+}

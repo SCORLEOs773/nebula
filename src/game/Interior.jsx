@@ -9,6 +9,10 @@ import {
   finishChapter,
   enterAntechamber,
   enterHall,
+  openFarewell,
+  makeFarewell,
+  finishChapterTwo,
+  stairSealedHint,
 } from "./store";
 import { useControls } from "./useControls";
 import { mouse } from "./input";
@@ -46,20 +50,39 @@ const STAIR = { x: 0, z: -176 };
 const COL_Z = [-128, -137, -146, -155, -164, -173];
 const COL_X = 15;
 
+// Chapter Two: the stair leads down to a landing and a round chamber (the Undercroft).
+// It sits 26 m lower, far behind the hall, so it never overlaps the rooms above.
+const DEPTH = -26;
+const DEEP_Z = -195; // anything south of this is below the stair
+const UC = { x: 0, z: -236, r: 20, h: 14 };
+const UC_FIGS = [0, 1, 2, 3].map((i) => {
+  const a = (i + 0.5) * (Math.PI / 2);
+  return { x: UC.x + Math.sin(a) * 11, z: UC.z + Math.cos(a) * 11 };
+});
+const depthAt = (z) => (z < DEEP_Z ? DEPTH : 0);
+
+const STAIR_BLOCK = { x: STAIR.x, z: STAIR.z, r: 3.6 };
+
 const OBSTACLES = [
   { x: C.x, z: C.z, r: 2.4 },
   ...PYLONS.map((p) => ({ x: p.x, z: p.z, r: 1.3 })),
   ...FIGURES.map((f) => ({ x: f.x, z: f.z, r: 1.0 })),
   { x: VOICE.x, z: VOICE.z, r: 1.4 },
-  { x: STAIR.x, z: STAIR.z, r: 3.6 },
+  STAIR_BLOCK,
+  { x: UC.x, z: UC.z, r: 1.8 },
+  ...UC_FIGS.map((f) => ({ x: f.x, z: f.z, r: 1.0 })),
   ...COL_Z.flatMap((z) => [-COL_X, COL_X].map((x) => ({ x, z, r: 1.0 }))),
 ];
+// Once Control has confessed, the stair is no longer solid
+const OBSTACLES_OPEN = OBSTACLES.filter((o) => o !== STAIR_BLOCK);
 
 function walkable(x, z, solved) {
   if (Math.abs(x) < CW - 0.7 && z <= 2.2 && z >= -44) return true; // entry corridor
   if (Math.hypot(x - C.x, z - C.z) < R - 0.9) return true; // antechamber
   if (solved && Math.abs(x) < CW - 0.7 && z <= -80 && z >= -122) return true; // far corridor
   if (Math.abs(x) < 16.2 && z <= -121 && z >= -180.2) return true; // hall
+  if (Math.abs(x) < CW - 0.7 && z <= -200 && z >= -217) return true; // landing below the stair
+  if (Math.hypot(x - UC.x, z - UC.z) < UC.r - 0.9) return true; // the Undercroft
   return false;
 }
 
@@ -437,7 +460,7 @@ function Figure({ k, p }) {
   );
 }
 
-function Voice() {
+function Voice({ at = VOICE }) {
   const rings = useRef([]);
   const core = useRef();
   useFrame((st) => {
@@ -451,7 +474,7 @@ function Voice() {
     core.current.material.opacity = 0.5 + Math.sin(t * 2) * 0.12;
   });
   return (
-    <group position={[VOICE.x, 0, VOICE.z]}>
+    <group position={[at.x, 0, at.z]}>
       <mesh ref={core} position={[0, 6.5, 0]}>
         <cylinderGeometry args={[0.45, 0.45, 13, 16, 1, true]} />
         <meshBasicMaterial
@@ -484,6 +507,7 @@ function Voice() {
 // Sealed until you answer; then it opens into a descending stair of light
 function Stair() {
   const choice = useGame((s) => s.choice);
+  const open = useGame((s) => s.ch2Stage >= 2);
   const rings = useRef([]);
   useFrame((st) => {
     const t = st.clock.elapsedTime;
@@ -524,6 +548,20 @@ function Stair() {
             </mesh>
           ))}
         </>
+      )}
+      {open && (
+        <mesh position={[0, 4, 0]}>
+          <cylinderGeometry args={[3.2, 3.2, 8, 32, 1, true]} />
+          <meshBasicMaterial
+            color="#ffb347"
+            transparent
+            opacity={0.1}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       )}
     </group>
   );
@@ -600,6 +638,108 @@ function Hall() {
   );
 }
 
+// ---------------- Chapter Two: below the stair ----------------
+// The chart the stair draws after the farewell: thirty-one dark points and one that is not.
+function Chart() {
+  const bright = useRef();
+  const LIT = 17;
+  const pts = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < 32; i++) {
+      const th = Math.PI - 1.05 + (i / 31) * 2.1;
+      out.push({
+        x: UC.x + Math.sin(th) * (UC.r - 0.7),
+        z: UC.z + Math.cos(th) * (UC.r - 0.7),
+        y: 3 + ((i * 7) % 11) * 0.75,
+      });
+    }
+    return out;
+  }, []);
+  useFrame((st) => {
+    if (bright.current)
+      bright.current.scale.setScalar(
+        1 + Math.sin(st.clock.elapsedTime * 2.2) * 0.25,
+      );
+  });
+  return (
+    <group>
+      {pts.map((p, i) =>
+        i === LIT ? (
+          <mesh key={i} ref={bright} position={[p.x, p.y, p.z]}>
+            <sphereGeometry args={[0.32, 16, 16]} />
+            <meshBasicMaterial color="#ffb347" toneMapped={false} />
+          </mesh>
+        ) : (
+          <mesh key={i} position={[p.x, p.y, p.z]}>
+            <sphereGeometry args={[0.1, 8, 8]} />
+            <meshBasicMaterial color="#3a4a62" toneMapped={false} />
+          </mesh>
+        ),
+      )}
+    </group>
+  );
+}
+
+function Undercroft() {
+  const farewell = useGame((s) => s.farewell);
+  const arc = { side: THREE.DoubleSide, ...WALL };
+  return (
+    <group position={[0, DEPTH, 0]}>
+      <pointLight
+        position={[0, 5.5, -208]}
+        color="#7fdcff"
+        intensity={3}
+        decay={0}
+        distance={34}
+      />
+      <pointLight
+        position={[UC.x, 10, UC.z]}
+        color="#ffd9a0"
+        intensity={3.2}
+        decay={0}
+        distance={52}
+      />
+      <Corridor z0={-199.5} z1={-217} />
+      <group position={[UC.x, 0, UC.z]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[UC.r, 64]} />
+          <meshStandardMaterial {...FLOOR} />
+        </mesh>
+        {[6, 12, 18].map((r) => (
+          <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+            <ringGeometry args={[r, r + 0.14, 96]} />
+            <meshBasicMaterial color={SEAM} toneMapped={false} />
+          </mesh>
+        ))}
+        {/* One wall with a doorway where the landing enters */}
+        <mesh position={[0, UC.h / 2, 0]}>
+          <cylinderGeometry
+            args={[UC.r, UC.r, UC.h, 64, 1, true, 0.2, Math.PI * 2 - 0.4]}
+          />
+          <meshStandardMaterial {...arc} />
+        </mesh>
+        <mesh position={[0, UC.h - 3.5, UC.r - 0.3]}>
+          <boxGeometry args={[CW * 2 + 0.6, 7, 0.6]} />
+          <meshStandardMaterial {...WALL} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, UC.h, 0]}>
+          <circleGeometry args={[UC.r, 64]} />
+          <meshStandardMaterial
+            color="#1c2636"
+            side={THREE.DoubleSide}
+            roughness={0.9}
+          />
+        </mesh>
+      </group>
+      <Voice at={UC} />
+      {UC_FIGS.map((p, i) => (
+        <Figure key={KEPT[i].id} k={KEPT[i]} p={p} />
+      ))}
+      {farewell && <Chart />}
+    </group>
+  );
+}
+
 // ---------------- Player (first person) ----------------
 function Player() {
   const keys = useControls();
@@ -617,6 +757,7 @@ function Player() {
     d1: false,
     d2: false,
     leaving: false,
+    fwT: 0,
   });
 
   useEffect(() => {
@@ -637,7 +778,7 @@ function Player() {
     camera.near = 0.1;
     camera.fov = 72;
     camera.updateProjectionMatrix();
-    camera.position.set(s.x, EYE, s.z);
+    camera.position.set(s.x, EYE + depthAt(s.z), s.z);
     camera.rotation.set(0, s.yaw, 0);
     setHum(0.6);
     return () => {
@@ -663,14 +804,20 @@ function Player() {
     mouse.dx = 0;
     mouse.dy = 0;
 
-    const frozen = S.decisionOpen || S.chapterEnd || s.leaving;
+    const frozen =
+      S.decisionOpen || S.farewellOpen || S.chapterEnd || S.ch2End || s.leaving;
 
-    // Decision keys
-    if (S.decisionOpen) {
+    // Decision keys (the first choice, and the farewell below the stair)
+    if (S.decisionOpen || S.farewellOpen) {
       const d1 = !!(k.Digit1 || k.Numpad1);
       const d2 = !!(k.Digit2 || k.Numpad2);
-      if (d1 && !s.d1) makeChoice("answered");
-      else if (d2 && !s.d2) makeChoice("silent");
+      if (d1 && !s.d1) {
+        if (S.decisionOpen) makeChoice("answered");
+        else makeFarewell("goodbye");
+      } else if (d2 && !s.d2) {
+        if (S.decisionOpen) makeChoice("silent");
+        else makeFarewell("wordless");
+      }
       s.d1 = d1;
       s.d2 = d2;
     }
@@ -711,7 +858,8 @@ function Player() {
       s.vx *= 0.2;
       s.vz *= 0.2;
     }
-    for (const o of OBSTACLES) {
+    const obstacles = S.ch2Stage >= 2 ? OBSTACLES_OPEN : OBSTACLES;
+    for (const o of obstacles) {
       const dx = s.x - o.x,
         dz = s.z - o.z;
       const d = Math.hypot(dx, dz);
@@ -731,7 +879,7 @@ function Player() {
     }
     camera.position.set(
       s.x,
-      EYE + Math.sin(s.bob * 2.4) * 0.045 * Math.min(1, spd / 5),
+      EYE + depthAt(s.z) + Math.sin(s.bob * 2.4) * 0.045 * Math.min(1, spd / 5),
       s.z,
     );
     camera.rotation.set(s.pitch, s.yaw, 0);
@@ -791,12 +939,56 @@ function Player() {
       prompt = "E · ANSWER THE LIGHT";
       action = openDecision;
     }
+    if (
+      S.ch2Stage === 2 &&
+      !S.farewell &&
+      !S.farewellOpen &&
+      s.z < DEEP_Z &&
+      dist(UC.x, UC.z) < 7
+    ) {
+      prompt = "E · LISTEN TO THE STAIR";
+      action = openFarewell;
+    }
     if (frozen) prompt = null;
     if (prompt !== S.prompt) useGame.setState({ prompt });
 
     const e = !!k.KeyE;
     if (e && !s.e && action && !frozen) action();
     s.e = e;
+
+    // Chapter Two: down the stair after Control's confession, and back up again
+    if (!s.leaving && S.ch2Stage >= 2) {
+      const moveTo = (x, z, yaw) => {
+        s.leaving = true;
+        useGame.setState({ fade: 1, prompt: null });
+        setTimeout(() => {
+          s.x = x;
+          s.z = z;
+          s.yaw = yaw;
+          s.pitch = 0;
+          s.vx = 0;
+          s.vz = 0;
+          s.leaving = false;
+          useGame.setState({ fade: 0 });
+        }, 1400);
+      };
+      if (s.z > DEEP_Z && dist(STAIR.x, STAIR.z) < 2.4) moveTo(0, -207, 0);
+      else if (s.z < DEEP_Z && s.z > -201.4) moveTo(0, -170, Math.PI);
+    }
+    // After the farewell, give the player a moment before the chapter closes
+    if (S.farewell && !S.achievements.chapter2) {
+      s.fwT += dt;
+      if (s.fwT > 24) finishChapterTwo();
+    }
+
+    // Chapter One is over and the stair is still sealed: say why, once
+    if (
+      S.achievements.chapter1 &&
+      !S.chapterEnd &&
+      S.ch2Stage < 2 &&
+      dist(STAIR.x, STAIR.z) < 9
+    )
+      stairSealedHint();
 
     // The stair ends chapter one
     if (S.choice && !S.achievements.chapter1 && dist(STAIR.x, STAIR.z) < 8)
@@ -808,6 +1000,7 @@ function Player() {
 
 export default function Interior() {
   const tex = useMemo(() => [0, 1, 2, 3].map(makeGlyph), []);
+  const ch2Stage = useGame((s) => s.ch2Stage);
   return (
     <>
       <color attach="background" args={["#03050a"]} />
@@ -855,6 +1048,7 @@ export default function Interior() {
       <Gate />
       <Corridor z0={-82.4} z1={-122} />
       <Hall />
+      {ch2Stage >= 2 && <Undercroft />}
       <Player />
     </>
   );
