@@ -89,6 +89,12 @@ export default function Ship() {
       mouse.dy = 0;
     }
 
+    // A jump hands the ship its arrival pose
+    if (S.arrival) {
+      shipPose.pending = S.arrival;
+      useGame.setState({ arrival: null });
+    }
+
     // A loaded save moves the ship to where you left it
     if (shipPose.pending) {
       const p = shipPose.pending;
@@ -274,7 +280,11 @@ export default function Ship() {
     planetPos(ANCHOR, state.clock.elapsedTime, _pos);
     const surfA = ship.position.distanceTo(_pos) - ANCHOR.radius;
     const next =
-      surfA < LAND_RANGE ? (S.scanned[ANCHOR.id] ? "ready" : "locked") : "none";
+      S.gameMode === "story" && surfA < LAND_RANGE
+        ? S.scanned[ANCHOR.id]
+          ? "ready"
+          : "locked"
+        : "none";
     if (next !== S.landState) useGame.setState({ landState: next });
 
     if (k.KeyG && next === "ready") {

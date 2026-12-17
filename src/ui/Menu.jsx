@@ -6,6 +6,7 @@ import { readSave, loadGame, deleteSave, saveGame } from "../game/save";
 import { SYSTEM } from "../game/systemGen";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
 import { FRAGMENTS } from "../game/lore";
+import TitleScreen from "./TitleScreen";
 
 const btn = {
   background: "transparent",
@@ -205,7 +206,7 @@ export default function Menu() {
           <div style={{ display: "flex", gap: 12, margin: "22px 0" }}>
             {stat(
               "SURVEY",
-              `${Object.keys(scanned).length}/${SYSTEM.planets.length}`,
+              `${SYSTEM.planets.filter((p) => scanned[p.id]).length}/${SYSTEM.planets.length}`,
             )}
             {stat(
               "FRAGMENTS",
@@ -274,144 +275,5 @@ export default function Menu() {
   }
 
   // ---------------- TITLE SCREEN ----------------
-  const mins = save ? Math.max(1, Math.round((save.playSeconds || 0) / 60)) : 0;
-  return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "flex-start",
-        padding: "0 8vw",
-        background:
-          "linear-gradient(90deg, rgba(0,0,10,0.85) 0%, rgba(0,0,10,0) 65%)",
-        ...fade,
-        transition: "opacity 1s ease",
-      }}
-    >
-      <div style={{ fontSize: 13, letterSpacing: 8, opacity: 0.6 }}>
-        THE LAST SIGNAL
-      </div>
-      <h1
-        style={{
-          margin: "8px 0 40px",
-          fontSize: "clamp(56px, 10vw, 120px)",
-          fontWeight: 200,
-          letterSpacing: 18,
-          textShadow: "0 0 40px rgba(90,209,255,0.6)",
-        }}
-      >
-        NEBULA
-      </h1>
-
-      {view === "name" ? (
-        <div>
-          <div
-            style={{
-              fontSize: 12,
-              letterSpacing: 6,
-              opacity: 0.7,
-              marginBottom: 14,
-            }}
-          >
-            IDENTIFY YOURSELF, PILOT
-          </div>
-          <input
-            autoFocus
-            value={name}
-            maxLength={16}
-            placeholder="Callsign"
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submitName()}
-            style={{
-              display: "block",
-              width: 300,
-              marginBottom: 18,
-              padding: "12px 14px",
-              background: "rgba(0,4,14,0.7)",
-              border: "1px solid rgba(90,209,255,0.5)",
-              color: "#cfe8ff",
-              fontSize: 18,
-              letterSpacing: 4,
-              outline: "none",
-            }}
-          />
-          <button
-            onClick={submitName}
-            onMouseEnter={hoverOn}
-            onMouseLeave={hoverOff}
-            style={{ ...btn, opacity: name.trim() ? 1 : 0.4 }}
-          >
-            CONFIRM
-          </button>
-        </div>
-      ) : save ? (
-        <div>
-          <div
-            style={{
-              fontSize: 12,
-              letterSpacing: 3,
-              opacity: 0.65,
-              marginBottom: 16,
-              lineHeight: 1.8,
-            }}
-          >
-            PILOT {save.playerName.toUpperCase()} · SURVEY{" "}
-            {Object.keys(save.scanned || {}).length}/{SYSTEM.planets.length} · ★{" "}
-            {Object.keys(save.achievements || {}).length} · {mins} MIN
-          </div>
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-            <button
-              onClick={doContinue}
-              onMouseEnter={hoverOn}
-              onMouseLeave={hoverOff}
-              style={btn}
-            >
-              CONTINUE
-            </button>
-            <button
-              onClick={doNew}
-              onMouseEnter={hoverOn}
-              onMouseLeave={hoverOff}
-              style={{
-                ...btn,
-                borderColor: confirmNew ? "#ff6a5a" : "rgba(90,209,255,0.35)",
-                color: confirmNew ? "#ff9a8a" : "#cfe8ff",
-                boxShadow: "none",
-              }}
-            >
-              {confirmNew ? "CONFIRM · ERASES SAVE" : "NEW GAME"}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => {
-            uiClick();
-            initAudio();
-            setView("name");
-          }}
-          onMouseEnter={hoverOn}
-          onMouseLeave={hoverOff}
-          style={btn}
-        >
-          BEGIN TRANSMISSION
-        </button>
-      )}
-
-      <div
-        style={{
-          marginTop: 36,
-          fontSize: 12,
-          opacity: 0.5,
-          lineHeight: 1.9,
-          letterSpacing: 1,
-        }}
-      >
-        🎧 Headphones recommended · Progress saves automatically
-      </div>
-    </div>
-  );
+  return <TitleScreen visible={visible} fade={fade} />;
 }

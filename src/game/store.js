@@ -13,6 +13,7 @@ import {
   denySound,
   confessionSound,
   farewellSound,
+  systemJumpSound,
 } from "./audio";
 import {
   scanLog,
@@ -43,8 +44,13 @@ import {
   farewellTransmissions,
   farewellResultTransmissions,
   stairSealedTransmissions,
+  driftScanLog,
+  driftSurveyTransmissions,
+  driftArrivalTransmissions,
+  driftObjective,
 } from "./lore";
-import { SYSTEM } from "./systemGen";
+import { SYSTEM, SYSTEM_SEED } from "./systemGen";
+import { enterSystem, arrivalPose } from "./universe";
 import { ACHIEVEMENTS } from "./achievements";
 import { NODES } from "./terrain";
 import { COSTS, scanReward, SALVAGE_REWARD } from "./upgrades";
@@ -101,6 +107,15 @@ export const useGame = create((set) => ({
   farewell: null, // null | 'goodbye' | 'wordless'
   farewellOpen: false,
   ch2End: false,
+  // game mode and systems
+  gameMode: "story", // 'story' | 'adventure' (DRIFT)
+  universeSeed: 0, // DRIFT only: one per save
+  systemSeed: SYSTEM_SEED, // which system is loaded
+  cameFrom: null, // DRIFT: the system we last jumped from
+  visited: {}, // DRIFT: system seed -> { name }
+  jumpTarget: null, // { id, label } while a star is in jump range
+  jumping: false,
+  arrival: null, // pose handed to Ship.jsx after a jump
   // progression
   resources: { ferrite: 0, lumen: 0 },
   upgrades: { engine: 0, scanner: 0, jump: false },
@@ -236,7 +251,8 @@ export function buyUpgrade(kind) {
 export function completeScan(planet) {
   const s = useGame.getState();
   if (s.scanned[planet.id]) return;
-  const entry = scanLog(planet);
+  const adventure = s.gameMode === "adventure";
+  const entry = adventure ? driftScanLog(planet) : scanLog(planet);
   const scanned = { ...s.scanned, [planet.id]: true };
 
   useGame.setState({ scanned });
@@ -245,8 +261,10 @@ export function completeScan(planet) {
   addResources(scanReward(planet));
   unlock("first_scan");
   if (planet.anchor) unlock("signal_found");
-  if (Object.keys(scanned).length === SYSTEM.planets.length)
-    unlock("cartographer");
+  const here = SYSTEM.planets.filter((p) => scanned[p.id]).length;
+  const allHere = here === SYSTEM.planets.length;
+  if (allHere) unlock(adventure ? "drift_survey" : "cartographer");
+  if (adventure) useGame.setState({ objective: driftObjective(here) });
 
   if (entry.transmissions) {
     playTransmissions(entry.transmissions, 2500);
@@ -263,8 +281,11 @@ export function completeScan(planet) {
     );
   }
 
-  if (Object.keys(scanned).length === SYSTEM.planets.length) {
-    playTransmissions(surveyTransmissions(), 4000);
+  if (allHere) {
+    playTransmissions(
+      adventure ? driftSurveyTransmissions() : surveyTransmissions(),
+      4000,
+    );
   }
 }
 
@@ -476,6 +497,37 @@ export function stairSealedHint() {
   if (sealedHinted || useGame.getState().ch2Stage >= 2) return;
   sealedHinted = true;
   playTransmissions(stairSealedTransmissions(), 500);
+}
+
+// ---------- DRIFT: jumping between systems ----------
+export function jumpTo(sys) {
+  const s = useGame.getState();
+  if (s.jumping || s.gameMode !== "adventure") return;
+  useGame.setState({ jumping: true, fade: 1, jumpTarget: null });
+  systemJumpSound();
+  setTimeout(() => {
+    const cur = useGame.getState();
+    enterSystem(sys.seed); // swaps the shared SYSTEM object
+    const firstVisit = !cur.visited[sys.seed];
+    const visited = firstVisit
+      ? { ...cur.visited, [sys.seed]: { name: SYSTEM.name } }
+      : cur.visited;
+    const here = SYSTEM.planets.filter((p) => cur.scanned[p.id]).length;
+    useGame.setState({
+      systemSeed: sys.seed,
+      cameFrom: cur.systemSeed,
+      visited,
+      arrival: arrivalPose(),
+      jumping: false,
+      fade: 0,
+      lockedId: null,
+      scanPct: 0,
+      speed: 0,
+    });
+    unlock("drift_jump");
+    if (Object.keys(visited).length >= 5) unlock("drift_five");
+    playTransmissions(driftArrivalTransmissions(firstVisit, here), 800);
+  }, 1600);
 }
 
 // ---------- Achievements ----------

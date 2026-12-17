@@ -12,7 +12,7 @@ import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Profile from "./ui/Profile";
 import { useGame, playTransmissions } from "./game/store";
-import { introTransmissions } from "./game/lore";
+import { introTransmissions, driftIntroTransmissions } from "./game/lore";
 import { setupInput } from "./game/input";
 import { initAudio } from "./game/audio";
 import { saveGame } from "./game/save";
@@ -61,6 +61,7 @@ export default function App() {
         s.choice,
         s.ch2Stage,
         s.farewell,
+        s.systemSeed,
         s.resources.ferrite + s.resources.lumen,
         s.upgrades.engine + s.upgrades.scanner + (s.upgrades.jump ? 1 : 0),
         Object.keys(s.nodes).length,
@@ -87,7 +88,12 @@ export default function App() {
     const s = useGame.getState();
     if (phase === "playing" && !s.introPlayed) {
       useGame.setState({ introPlayed: true });
-      playTransmissions(introTransmissions(s.playerName || "Pilot"));
+      const name = s.playerName || "Pilot";
+      playTransmissions(
+        s.gameMode === "adventure"
+          ? driftIntroTransmissions(name)
+          : introTransmissions(name),
+      );
     }
   }, [phase]);
 

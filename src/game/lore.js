@@ -1,5 +1,5 @@
 // ALL in-game story text lives here. Read LORE.md before editing.
-import { SYSTEM, PLANET_TYPES } from "./systemGen";
+import { SYSTEM, PLANET_TYPES, surfaceGravity } from "./systemGen";
 import { ENGINE, COSTS } from "./upgrades";
 
 export const SPEAKERS = {
@@ -789,4 +789,119 @@ export function stairSealedTransmissions() {
       duration: 7500,
     },
   ];
+}
+
+// ---------- Game modes and DRIFT, the open universe ----------
+export const GAME_MODES = {
+  story: {
+    name: "THE LAST SIGNAL",
+    tag: "STORY",
+    blurb:
+      "A lost survey ship. A beacon that should not exist. Follow the signal.",
+  },
+  adventure: {
+    name: "DRIFT",
+    tag: "OPEN UNIVERSE",
+    blurb:
+      "No signal. No orders. An endless dark of strange suns. Go where you like.",
+  },
+};
+
+// Short line shown on a save slot
+export function slotDetail(mode, d) {
+  if (mode === "adventure") {
+    const n = Object.keys(d.visited || {}).length;
+    return `${n} ${n === 1 ? "SYSTEM" : "SYSTEMS"} VISITED`;
+  }
+  const a = d.achievements || {};
+  return a.chapter2
+    ? "CHAPTER TWO COMPLETE"
+    : a.chapter1
+      ? "CHAPTER TWO"
+      : "CHAPTER ONE";
+}
+
+export function driftObjective(scannedHere) {
+  const n = SYSTEM.planets.length;
+  if (scannedHere >= n)
+    return `${SYSTEM.title} surveyed. Fly to another star and press G to jump`;
+  return `Survey ${SYSTEM.title}: ${scannedHere}/${n} worlds scanned (aim, hold F)`;
+}
+
+export function driftIntroTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Systems nominal, ${name}. No orders, no signal, no destination. Everything out here is yours to find.`,
+      duration: 9000,
+    },
+    {
+      speaker: "SHIP",
+      text: "Aim at a world and hold F to scan it. Fly close to any star and press G to jump. U is ship systems, J is your journal.",
+      duration: 11000,
+      objective: driftObjective(0),
+    },
+  ];
+}
+
+export function driftArrivalTransmissions(firstVisit, scannedHere) {
+  const n = SYSTEM.planets.length;
+  return [
+    {
+      speaker: "SHIP",
+      text: firstVisit
+        ? `Jump complete. ${SYSTEM.title}: ${SYSTEM.star.kind}, ${n} worlds. No traffic on any band.`
+        : `Back in ${SYSTEM.title}. Nothing has changed. Nothing ever does out here.`,
+      duration: 8000,
+      objective: driftObjective(scannedHere),
+    },
+  ];
+}
+
+export function driftSurveyTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Every world in ${SYSTEM.title} is logged. The nearest unmapped star is a short flight away.`,
+      duration: 7500,
+      objective: driftObjective(SYSTEM.planets.length),
+    },
+  ];
+}
+
+const DRIFT_HOOKS = [
+  "Old impact scars, worn smooth. Nothing has disturbed them in a very long time.",
+  "A faint regular tone in the crust. It stops when the scanner looks at it.",
+  "Straight lines in the terrain, too long to be rivers and too old to be roads.",
+  "The night side is perfectly dark. No lights, no fires, no signal.",
+  "Salt flats the colour of bone, in patterns that repeat.",
+  "Radio silence across every band. Not quiet: silent.",
+  "A single column of vapour rises from the pole and never changes.",
+  "The magnetic field flips on a schedule the scanner cannot explain.",
+  "Ice in a shape that looks, from orbit, like a handprint.",
+  "In the lee of one mountain the dust lies in perfect rows.",
+  "The surface returns the scanner's pulse a moment too early.",
+  "No sign of life. No sign there ever was. Only the feeling of being looked at.",
+];
+const DRIFT_GIANT_HOOKS = [
+  "A storm older than any record. It has not moved in all the time anyone has watched.",
+  "Deep in the cloud, a slow regular glow. Lightning, probably.",
+  "The bands align too neatly. Probably chance.",
+  "Something large orbited here once. Only a thin grit of it remains.",
+  "The upper atmosphere hums at a frequency the ship does not like.",
+];
+
+export function driftScanLog(p) {
+  const def = PLANET_TYPES[p.type];
+  const pool = p.giant ? DRIFT_GIANT_HOOKS : DRIFT_HOOKS;
+  return {
+    id: p.id,
+    title: p.name.toUpperCase(),
+    subtitle: `${def.label} · ${p.designation}`,
+    lines: [
+      TYPE_LINE[p.type],
+      `Gravity ${surfaceGravity(p)} m/s²${p.ring ? ". A ring system circles the equator" : ""}.`,
+      pool[Math.abs(p.seed) % pool.length],
+    ],
+  };
 }

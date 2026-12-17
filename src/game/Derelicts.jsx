@@ -41,7 +41,8 @@ function Derelict({ d, i }) {
     hull.current.rotation.z += dt * 0.02;
 
     const inSpace = S.mode === "flight" || S.mode === "descent";
-    const revealed = inSpace && S.upgrades.scanner >= 1; // Scanner Mk II reveals them
+    const revealed =
+      inSpace && S.gameMode === "story" && S.upgrades.scanner >= 1; // Scanner Mk II reveals them
     group.current.visible = revealed;
 
     const dist = _p.distanceTo(state.camera.position);

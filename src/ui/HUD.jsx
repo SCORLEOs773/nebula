@@ -53,6 +53,8 @@ export default function HUD() {
   const upgrades = useGame((s) => s.upgrades);
   const salvaged = useGame((s) => s.salvaged);
   const ch2Stage = useGame((s) => s.ch2Stage);
+  const jumpTarget = useGame((s) => s.jumpTarget);
+  useGame((s) => s.systemSeed); // redraw when the system changes
   const gainFeed = useGame((s) => s.gainFeed);
   const setPhase = useGame((s) => s.setPhase);
 
@@ -91,7 +93,7 @@ export default function HUD() {
       : null;
   const starTarget = flying && lockedId === "star";
   const done = target && scanned[target.id];
-  const surveyed = Object.keys(scanned).length;
+  const surveyed = SYSTEM.planets.filter((p) => scanned[p.id]).length;
   const fragCount = Object.keys(fragments).length;
   const keptCount = Object.keys(kept).length;
   const derelict = salvage ? DERELICTS.find((d) => d.id === salvage) : null;
@@ -431,6 +433,27 @@ export default function HUD() {
           {landState === "ready"
             ? `PRESS G · BEGIN DESCENT TO ${ANCHOR.name.toUpperCase()}`
             : "LANDING SITE UNKNOWN · SCAN THIS WORLD FIRST"}
+        </div>
+      )}
+
+      {/* Jump prompt (DRIFT) */}
+      {flying && jumpTarget && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "58%",
+            transform: "translateX(-50%)",
+            textAlign: "center",
+            padding: "10px 22px",
+            background: "rgba(0,4,14,0.75)",
+            border: "1px solid #9fe3b0",
+            fontSize: 13,
+            letterSpacing: 4,
+            color: "#9fe3b0",
+          }}
+        >
+          PRESS G · JUMP TO {jumpTarget.label}
         </div>
       )}
 

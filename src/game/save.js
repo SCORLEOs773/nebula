@@ -1,7 +1,17 @@
 import { useGame, resumeChapterTwo } from "./store";
-import { timeRef } from "./systemGen";
+import { timeRef, SYSTEM_SEED } from "./systemGen";
+import { enterSystem } from "./universe";
+import { slotDetail } from "./lore";
 
-const KEY = "nebula-save-v1";
+// Each mode has its own three slots, so the two modes never touch each other.
+const LEGACY_KEY = "nebula-save-v1";
+const SLOT_COUNT = 3;
+const keyFor = (mode, slot) => `nebula-${mode}-${slot}`;
+let activeKey = null;
+
+export function setActiveSlot(mode, slot) {
+  activeKey = keyFor(mode, slot);
+}
 
 // Ship.jsx writes the live pose here every frame; the saver reads it.
 export const shipPose = {
@@ -15,32 +25,83 @@ export const surfacePose = { x: 0, z: -14, yaw: 0, valid: false };
 // Interior.jsx writes the position inside the structure here.
 export const interiorPose = { x: 0, z: -4, yaw: 0, valid: false };
 
-export function readSave() {
+// With no arguments, reads the active slot
+export function readSave(mode, slot) {
+  const key = mode ? keyFor(mode, slot) : activeKey;
+  if (!key) return null;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
   }
 }
 
-export function deleteSave() {
+export function deleteSave(mode, slot) {
+  const key = mode ? keyFor(mode, slot) : activeKey;
+  if (!key) return;
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(key);
   } catch (e) {
     /* storage unavailable */
   }
 }
 
+// The old single save moves into the first empty story slot
+function migrateLegacy() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    if (!raw) return;
+    for (let n = 1; n <= SLOT_COUNT; n++) {
+      if (!localStorage.getItem(keyFor("story", n))) {
+        localStorage.setItem(keyFor("story", n), raw);
+        localStorage.removeItem(LEGACY_KEY);
+        return;
+      }
+    }
+  } catch (e) {
+    /* storage unavailable */
+  }
+}
+
+// Short summaries for the title screen: { story: [..3], adventure: [..3] }
+export function listSlots() {
+  migrateLegacy();
+  const out = { story: [], adventure: [] };
+  for (const mode of Object.keys(out)) {
+    for (let n = 1; n <= SLOT_COUNT; n++) {
+      const d = readSave(mode, n);
+      out[mode].push(
+        d
+          ? {
+              slot: n,
+              playerName: d.playerName || "Pilot",
+              mins: Math.max(1, Math.round((d.playSeconds || 0) / 60)),
+              stars: Object.keys(d.achievements || {}).length,
+              detail: slotDetail(mode, d),
+            }
+          : null,
+      );
+    }
+  }
+  return out;
+}
+
 export function saveGame() {
   const s = useGame.getState();
   // Never save an empty game, and never save mid-descent
+  if (!activeKey) return;
   if (!s.playerName || !s.introPlayed || s.mode === "descent") return;
   try {
     localStorage.setItem(
-      KEY,
+      activeKey,
       JSON.stringify({
-        v: 1,
+        v: 2,
+        gameMode: s.gameMode,
+        universeSeed: s.universeSeed,
+        systemSeed: s.systemSeed,
+        cameFrom: s.cameFrom,
+        visited: s.visited,
         savedAt: Date.now(),
         playerName: s.playerName,
         scanned: s.scanned,
@@ -98,7 +159,19 @@ export function loadGame() {
   if (d.surface) Object.assign(surfacePose, d.surface);
   if (d.interior) Object.assign(interiorPose, d.interior);
 
+  // DRIFT saves live in a generated system: rebuild it before anything reads SYSTEM
+  const adventure = d.gameMode === "adventure";
+  if (adventure) enterSystem(d.systemSeed);
+
   useGame.setState({
+    gameMode: adventure ? "adventure" : "story",
+    universeSeed: d.universeSeed || 0,
+    systemSeed: adventure ? d.systemSeed : SYSTEM_SEED,
+    cameFrom: d.cameFrom || null,
+    visited: d.visited || {},
+    jumpTarget: null,
+    jumping: false,
+    arrival: null,
     playerName: d.playerName,
     scanned: d.scanned || {},
     logs: d.logs || [],

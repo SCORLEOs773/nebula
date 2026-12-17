@@ -4,7 +4,8 @@ import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { mulberry32 } from "./rng";
 import { timeRef } from "./systemGen";
-import { useGame } from "./store";
+import { useGame, jumpTo } from "./store";
+import { useControls } from "./useControls";
 import {
   SKY_RADIUS,
   GALAXIES,
@@ -13,9 +14,9 @@ import {
   PULSAR,
   STARS,
   DESTINATION,
-  NEAR_SYSTEMS,
-  BELT,
-  COMETS,
+  nearSystemsFor,
+  extrasFor,
+  skyRotation,
 } from "./deepSky";
 
 const TAU = Math.PI * 2;
@@ -263,7 +264,8 @@ function Nebulae() {
 
 function DistantStars() {
   const dotTex = useMemo(() => glowTexture("255,255,255", 32), []);
-  const revealed = useGame((s) => !!s.farewell);
+  const story = useGame((s) => s.gameMode === "story");
+  const revealed = useGame((s) => s.gameMode === "story" && !!s.farewell);
   const destRef = useRef();
   const data = useMemo(() => {
     const R = SKY_RADIUS * 0.97;
@@ -303,7 +305,7 @@ function DistantStars() {
         />
       </points>
       {/* The silent systems: faint, cold, clustered */}
-      <points frustumCulled={false}>
+      <points visible={story} frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[data.sPos, 3]} />
         </bufferGeometry>
@@ -452,9 +454,12 @@ function Pulsar() {
 
 function SkyShell() {
   const ref = useRef();
+  const seed = useGame((s) => s.systemSeed);
+  const story = useGame((s) => s.gameMode === "story");
+  const spin = useMemo(() => skyRotation(seed, story), [seed, story]);
   useFrame(({ camera }) => ref.current.position.copy(camera.position));
   return (
-    <group ref={ref}>
+    <group ref={ref} rotation={spin}>
       <Nebulae />
       <Galaxies />
       <DistantStars />
@@ -465,20 +470,37 @@ function SkyShell() {
 }
 
 // ---------------- Real places (world space: you can fly to them) ----------------
+const JUMP_RANGE = 1500; // metres from a star's surface
+
 function NearSystem({ sys }) {
   const label = useRef();
   const distRef = useRef();
+  const prevG = useRef(false);
+  const keys = useControls();
   const glow = useMemo(() => glowTexture(sys.rgb, 128), [sys]);
   const pos = useMemo(() => new THREE.Vector3(...sys.pos), [sys]);
   const color = useMemo(() => new THREE.Color(...sys.color), [sys]);
+  const title = sys.name ? sys.name.toUpperCase() : "UNCHARTED STAR";
   useFrame(({ camera }) => {
     const S = useGame.getState();
     const show = S.phase === "playing" && S.mode === "flight";
+    const d = camera.position.distanceTo(pos) - sys.radius;
     if (label.current) label.current.style.opacity = show ? 0.8 : 0;
-    if (distRef.current)
-      distRef.current.textContent = formatDist(
-        camera.position.distanceTo(pos) - sys.radius,
-      );
+    if (distRef.current) distRef.current.textContent = formatDist(d);
+
+    // DRIFT: close enough to a star, press G to jump
+    const can =
+      sys.reachable && show && S.gameMode === "adventure" && !S.jumping;
+    const near = can && d < JUMP_RANGE;
+    const cur = !!S.jumpTarget && S.jumpTarget.id === sys.id;
+    if (near && !cur)
+      useGame.setState({
+        jumpTarget: { id: sys.id, label: `${title} · ${sys.spectral}-TYPE` },
+      });
+    if (!near && cur) useGame.setState({ jumpTarget: null });
+    const g = !!keys.current.KeyG;
+    if (near && g && !prevG.current) jumpTo(sys);
+    prevG.current = g;
   });
   return (
     <group position={sys.pos}>
@@ -511,7 +533,7 @@ function NearSystem({ sys }) {
             transition: "opacity 0.6s",
           }}
         >
-          <div style={{ fontSize: 12, letterSpacing: 4 }}>UNCHARTED STAR</div>
+          <div style={{ fontSize: 12, letterSpacing: 4 }}>{title}</div>
           <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>
             {sys.designation} · {sys.spectral}-type · <span ref={distRef} />
           </div>
@@ -521,28 +543,28 @@ function NearSystem({ sys }) {
   );
 }
 
-function AsteroidBelt() {
+function AsteroidBelt({ belt }) {
   const group = useRef();
   const mesh = useRef();
   useLayoutEffect(() => {
-    const rand = mulberry32(BELT.seed);
+    const rand = mulberry32(belt.seed);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();
-    for (let i = 0; i < BELT.count; i++) {
+    for (let i = 0; i < belt.count; i++) {
       const a = rand() * TAU;
-      const r = BELT.radius + (rand() + rand() - 1) * BELT.width;
+      const r = belt.radius + (rand() + rand() - 1) * belt.width;
       p.set(
         Math.cos(a) * r,
-        (rand() + rand() - 1) * BELT.height,
+        (rand() + rand() - 1) * belt.height,
         Math.sin(a) * r,
       );
       e.set(rand() * 6, rand() * 6, rand() * 6);
       q.setFromEuler(e);
       const sc =
-        BELT.minSize + Math.pow(rand(), 3) * (BELT.maxSize - BELT.minSize);
+        belt.minSize + Math.pow(rand(), 3) * (belt.maxSize - belt.minSize);
       s.set(sc, sc * (0.6 + rand() * 0.6), sc * (0.7 + rand() * 0.5));
       m.compose(p, q, s);
       mesh.current.setMatrixAt(i, m);
@@ -556,7 +578,7 @@ function AsteroidBelt() {
     <group ref={group}>
       <instancedMesh
         ref={mesh}
-        args={[null, null, BELT.count]}
+        args={[null, null, belt.count]}
         frustumCulled={false}
       >
         <icosahedronGeometry args={[1, 0]} />
@@ -649,17 +671,25 @@ function Comet({ c }) {
     </group>
   );
 }
-
 export default function DeepSky() {
+  const seed = useGame((s) => s.systemSeed);
+  const gameMode = useGame((s) => s.gameMode);
+  const cameFrom = useGame((s) => s.cameFrom);
+  const visited = useGame((s) => s.visited);
+  const near = useMemo(
+    () => nearSystemsFor(seed, gameMode, cameFrom, visited),
+    [seed, gameMode, cameFrom, visited],
+  );
+  const extras = useMemo(() => extrasFor(seed, gameMode), [seed, gameMode]);
   return (
     <>
       <SkyShell />
-      {NEAR_SYSTEMS.map((sys) => (
-        <NearSystem key={sys.id} sys={sys} />
+      {near.map((sys) => (
+        <NearSystem key={`${seed}-${sys.id}`} sys={sys} />
       ))}
-      <AsteroidBelt />
-      {COMETS.map((c) => (
-        <Comet key={c.id} c={c} />
+      {extras.belt && <AsteroidBelt key={seed} belt={extras.belt} />}
+      {extras.comets.map((c) => (
+        <Comet key={`${seed}-${c.id}`} c={c} />
       ))}
     </>
   );

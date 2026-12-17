@@ -40,3 +40,9 @@
 - The 31 silent stars cluster in one patch of sky, and the thirty-second system (jump destination) sits at its edge, hidden until store.farewell is set.
 - The pulsar beam period is 6 seconds. The 47-second beat stays exclusive to the door.
 - NEAR_SYSTEMS entries carry a seed and reachable:false. When Exploration systems exist they become the first destinations.
+- Two modes, chosen on the title screen: story (THE LAST SIGNAL) and adventure (DRIFT, stored as gameMode 'adventure'). Each has 3 save slots under its own localStorage keys (nebula-story-1..3, nebula-adventure-1..3), so they never touch each other. The old nebula-save-v1 save moves into the first empty story slot.
+- Switching mode always reloads the page (Save & Exit already does), so one page session only ever holds one mode.
+- SYSTEM in systemGen.js is a shared mutable object. universe.js enterSystem(seed) overwrites its contents, so every file that reads SYSTEM at runtime keeps working. Code that cached a planet at load (Ship ANCHOR, Derelicts HOST, HUD ANCHOR) stays pointing at Vesper and is only used in story mode.
+- DRIFT systems come from seeds: one universeSeed per save, home system = mix(universeSeed, 1), neighbours = mix(seed, 101+i). Slot 0 of every system's neighbours is the system you came from. Planet ids are unique per system (seed-p0...), so scanned/mined records never collide.
+- Jumping: fly within 1500 m of a nearby star and press G. jumpTo() fades out, swaps the system, and hands Ship.jsx an arrival pose through store.arrival. Jumps are free for now (a cost can be added in jumpTo).
+- Planet landing, the Derelicts and all story scenes are story-only until DRIFT gets a generic surface.

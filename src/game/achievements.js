@@ -66,5 +66,17 @@ export const ACHIEVEMENTS = {
     title: "CHAPTER TWO",
     text: "You completed The Way Out.",
   },
+  drift_jump: {
+    title: "FIRST JUMP",
+    text: "You left one sun behind for another.",
+  },
+  drift_five: {
+    title: "FIVE LIGHTS",
+    text: "You have been to five different stars.",
+  },
+  drift_survey: {
+    title: "EVERY WORLD",
+    text: "You surveyed every world in a system.",
+  },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;

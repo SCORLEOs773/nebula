@@ -605,3 +605,11 @@ export function farewellSound(kind) {
     burst(0.4, 220, 1, 0.12, 0.2);
   }
 }
+
+// ---------- Jumping between systems ----------
+export function systemJumpSound() {
+  blip(60, 2.4, { gain: 0.2, slideTo: 900, rev: true });
+  blip(120, 2.4, { type: "triangle", gain: 0.08, slideTo: 1400, delay: 0.2 });
+  burst(1.6, 600, 1, 0.12, 0.4);
+  blip(392, 2, { gain: 0.05, delay: 1.5, rev: true });
+}

@@ -2,6 +2,7 @@
 // Everything is seeded, so the sky is the same on every load and every device.
 import { mulberry32 } from "./rng";
 import { SYSTEM, SYSTEM_SEED } from "./systemGen";
+import { mix, starClass } from "./universe";
 
 export const SKY_RADIUS = 22000; // the backdrop shell, which follows the camera
 const TAU = Math.PI * 2;
@@ -145,3 +146,77 @@ export const COMETS = [
     tail: 420,
   },
 ];
+
+// ---------- Per-system sky (DRIFT) ----------
+// Story mode keeps the hand-placed sky above. DRIFT builds one from the system's seed.
+export function nearSystemsFor(seed, gameMode, cameFrom, visited = {}) {
+  if (gameMode !== "adventure") return NEAR_SYSTEMS;
+  const r = mulberry32(mix(seed, 77));
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    // Slot 0 is the way back, so you can always return to where you came from
+    const nSeed = i === 0 && cameFrom ? cameFrom : mix(seed, 101 + i);
+    const sp = starClass(nSeed);
+    const th = (i / 5) * TAU + 0.4 + (r() - 0.5) * 0.6;
+    const d = 6500 + r() * 3000;
+    out.push({
+      id: `n${i}`,
+      seed: nSeed,
+      name: visited[nSeed] ? visited[nSeed].name : null,
+      designation: `SC-${String(nSeed % 100000).padStart(5, "0")}`,
+      spectral: sp.cls,
+      color: sp.color,
+      rgb: sp.rgb,
+      radius: sp.radius,
+      pos: [Math.cos(th) * d, (r() - 0.5) * 2000, Math.sin(th) * d],
+      reachable: true,
+    });
+  }
+  return out;
+}
+
+// Asteroid belt and comets. Call after the system has been swapped in.
+export function extrasFor(seed, gameMode) {
+  if (gameMode !== "adventure") return { belt: BELT, comets: COMETS };
+  const r = mulberry32(mix(seed, 303));
+  const ps = SYSTEM.planets;
+  let belt = null;
+  if (ps.length > 2 && r() < 0.55) {
+    const k = Math.floor(r() * (ps.length - 1));
+    const a = ps[k].orbit;
+    const b = ps[k + 1].orbit;
+    belt = {
+      seed: mix(seed, 9),
+      radius: (a + b) / 2,
+      width: Math.min(150, (b - a) * 0.18),
+      height: 35,
+      count: 2200,
+      minSize: 4,
+      maxSize: 26,
+    };
+  }
+  const comets = [];
+  const n = Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const a = 4000 + r() * 3000;
+    const eMax = 1 - (SYSTEM.sunRadius * 2.4) / a; // keep clear of the star
+    comets.push({
+      id: `c${i}`,
+      a,
+      e: Math.min(0.82 + r() * 0.1, eMax),
+      inc: (r() - 0.5) * 1.8,
+      arg: r() * TAU,
+      period: 2000 + r() * 2000,
+      phase: r(),
+      tail: 350 + r() * 200,
+    });
+  }
+  return { belt, comets };
+}
+
+// Each DRIFT system sees the backdrop from a different angle
+export function skyRotation(seed, story) {
+  if (story) return [0, 0, 0];
+  const r = mulberry32(mix(seed, 555));
+  return [r() * TAU, r() * TAU, r() * TAU];
+}

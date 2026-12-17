@@ -39,7 +39,10 @@ function Sun({ radius }) {
     <group>
       <mesh>
         <sphereGeometry args={[radius, 64, 64]} />
-        <meshBasicMaterial color="#ffd27a" toneMapped={false} />
+        <meshBasicMaterial
+          color={SYSTEM.star.color || "#ffd27a"}
+          toneMapped={false}
+        />
       </mesh>
       <Atmosphere radius={radius * 1.18} color="#ffb84d" strength={1.6} />
       <pointLight intensity={2.5} distance={0} decay={0} color="#fff1d6" />
@@ -93,6 +96,7 @@ function OrbitLine({ radius, highlight }) {
 
 export default function World() {
   const mode = useGame((s) => s.mode);
+  useGame((s) => s.systemSeed); // redraw when the system changes
   const inSpace = mode === "flight" || mode === "descent";
   return (
     <>
