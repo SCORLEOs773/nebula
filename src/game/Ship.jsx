@@ -15,6 +15,7 @@ import {
 } from "./audio";
 import { descentTransmissions, landingTransmissions } from "./lore";
 import EngineTrail from "./EngineTrail";
+import ShipModel from "./ShipModel";
 import { ENGINE } from "./upgrades";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
@@ -304,33 +305,7 @@ export default function Ship() {
   return (
     <>
       <group ref={ref} position={SHIP_START}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.8, 4, 8]} />
-          <meshStandardMaterial
-            color="#9fb4c8"
-            metalness={0.8}
-            roughness={0.3}
-          />
-        </mesh>
-        <mesh position={[0, 0, 0.8]}>
-          <boxGeometry args={[4, 0.12, 1.4]} />
-          <meshStandardMaterial
-            color="#5b7289"
-            metalness={0.7}
-            roughness={0.4}
-          />
-        </mesh>
-        <mesh position={[0, 0, 2.1]}>
-          <sphereGeometry args={[0.35, 16, 16]} />
-          <meshBasicMaterial color="#5ad1ff" toneMapped={false} />
-        </mesh>
-        <pointLight
-          position={[0, 0, 2.5]}
-          color="#5ad1ff"
-          intensity={8}
-          distance={12}
-        />
-
+        <ShipModel />
         {/* Re-entry plasma shell */}
         <mesh ref={plasma} position={[0, 0, -2.2]}>
           <sphereGeometry args={[1.6, 24, 24]} />
