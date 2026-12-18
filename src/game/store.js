@@ -14,6 +14,8 @@ import {
   confessionSound,
   farewellSound,
   systemJumpSound,
+  setMasterVolume,
+  setMuted,
 } from "./audio";
 import {
   scanLog,
@@ -48,12 +50,17 @@ import {
   driftSurveyTransmissions,
   driftArrivalTransmissions,
   driftObjective,
+  retreatTransmissions,
 } from "./lore";
 import { SYSTEM, SYSTEM_SEED } from "./systemGen";
 import { enterSystem, arrivalPose } from "./universe";
+import { loadSettings, saveSettings } from "./settings";
 import { ACHIEVEMENTS } from "./achievements";
 import { NODES } from "./terrain";
 import { COSTS, scanReward, SALVAGE_REWARD } from "./upgrades";
+
+// Settings are read once at start-up, so the very first sound already respects them
+const INITIAL_SETTINGS = loadSettings();
 
 export const useGame = create((set) => ({
   phase: "menu", // 'menu' (title or pause) | 'playing'
@@ -68,7 +75,7 @@ export const useGame = create((set) => ({
   transmission: null,
   objective: null,
   mouseCaptured: false,
-  muted: false,
+  muted: INITIAL_SETTINGS.muted,
   // scanning
   lockedId: null, // a planet id, 'star', or null
   scanPct: 0,
@@ -116,6 +123,12 @@ export const useGame = create((set) => ({
   jumpTarget: null, // { id, label } while a star is in jump range
   jumping: false,
   arrival: null, // pose handed to Ship.jsx after a jump
+  // settings, hull and hazards
+  settings: INITIAL_SETTINGS,
+  showSettings: false,
+  hull: 100, // percent
+  hazard: null, // { level: 1 | 2 } while close to a star
+  jumpPct: 0, // jump drive spool, 0 to 100
   // progression
   resources: { ferrite: 0, lumen: 0 },
   upgrades: { engine: 0, scanner: 0, jump: false },
@@ -129,7 +142,9 @@ export const useGame = create((set) => ({
   setBoosting: (boosting) => set({ boosting }),
 }));
 
-// ---------- Transmission queue ----------
+// Apply the saved audio settings before anything plays
+setMasterVolume(INITIAL_SETTINGS.volume);
+setMuted(INITIAL_SETTINGS.muted);
 // Lines play one after another. New batches wait their turn, and nothing plays while paused.
 const queue = [];
 let running = false;
@@ -499,11 +514,43 @@ export function stairSealedHint() {
   playTransmissions(stairSealedTransmissions(), 500);
 }
 
+// ---------- Settings and hull ----------
+export function setSetting(key, value) {
+  const settings = { ...useGame.getState().settings, [key]: value };
+  useGame.setState({ settings, ...(key === "muted" ? { muted: value } : {}) });
+  saveSettings(settings);
+  if (key === "volume") setMasterVolume(value);
+  if (key === "muted") setMuted(value);
+}
+
+// The hull failed: the ship jumps itself to safety, minus some cargo
+export function emergencyRetreat() {
+  const s = useGame.getState();
+  if (s.jumping) return;
+  useGame.setState({ jumping: true, fade: 1, jumpTarget: null, jumpPct: 0 });
+  setTimeout(() => {
+    const c = useGame.getState();
+    useGame.setState({
+      hull: 40,
+      hazard: null,
+      resources: {
+        ferrite: Math.floor(c.resources.ferrite * 0.7),
+        lumen: Math.floor(c.resources.lumen * 0.7),
+      },
+      arrival: arrivalPose(),
+      jumping: false,
+      fade: 0,
+      speed: 0,
+    });
+    playTransmissions(retreatTransmissions(c.playerName || "Pilot"), 500);
+  }, 1600);
+}
+
 // ---------- DRIFT: jumping between systems ----------
 export function jumpTo(sys) {
   const s = useGame.getState();
   if (s.jumping || s.gameMode !== "adventure") return;
-  useGame.setState({ jumping: true, fade: 1, jumpTarget: null });
+  useGame.setState({ jumping: true, fade: 1, jumpTarget: null, jumpPct: 0 });
   systemJumpSound();
   setTimeout(() => {
     const cur = useGame.getState();

@@ -6,6 +6,8 @@ import { mulberry32 } from "./rng";
 import { timeRef } from "./systemGen";
 import { useGame, jumpTo } from "./store";
 import { useControls } from "./useControls";
+import { formatLY, JUMP_CLEARANCE } from "./units";
+import { startScan, setScanProgress, stopScan } from "./audio";
 import {
   SKY_RADIUS,
   GALAXIES,
@@ -452,7 +454,7 @@ function Pulsar() {
   );
 }
 
-function SkyShell() {
+function SkyShell({ near }) {
   const ref = useRef();
   const seed = useGame((s) => s.systemSeed);
   const story = useGame((s) => s.gameMode === "story");
@@ -465,50 +467,89 @@ function SkyShell() {
       <DistantStars />
       <BlackHole />
       <Pulsar />
+      {near.map((sys) => (
+        <NearSystem key={`${seed}-${sys.id}`} sys={sys} />
+      ))}
     </group>
   );
 }
 
 // ---------------- Real places (world space: you can fly to them) ----------------
-const JUMP_RANGE = 1500; // metres from a star's surface
+// Other stars are light years away, so they live on the sky and never get closer.
+// Aim at one and hold G to spool the jump drive.
+const SPOOL_TIME = 6; // seconds holding G
+const LOCK_ANGLE = 0.04; // radians, about 2.3 degrees around the star
+const _w = new THREE.Vector3();
+const _aim = new THREE.Vector3();
+const _fwd = new THREE.Vector3();
 
 function NearSystem({ sys }) {
+  const group = useRef();
   const label = useRef();
-  const distRef = useRef();
-  const prevG = useRef(false);
+  const spool = useRef(0);
+  const spooling = useRef(false);
   const keys = useControls();
   const glow = useMemo(() => glowTexture(sys.rgb, 128), [sys]);
-  const pos = useMemo(() => new THREE.Vector3(...sys.pos), [sys]);
   const color = useMemo(() => new THREE.Color(...sys.color), [sys]);
   const title = sys.name ? sys.name.toUpperCase() : "UNCHARTED STAR";
-  useFrame(({ camera }) => {
+  const R = sys.radius * 2.8;
+
+  useFrame(({ camera }, dt) => {
     const S = useGame.getState();
     const show = S.phase === "playing" && S.mode === "flight";
-    const d = camera.position.distanceTo(pos) - sys.radius;
     if (label.current) label.current.style.opacity = show ? 0.8 : 0;
-    if (distRef.current) distRef.current.textContent = formatDist(d);
 
-    // DRIFT: close enough to a star, press G to jump
-    const can =
-      sys.reachable && show && S.gameMode === "adventure" && !S.jumping;
-    const near = can && d < JUMP_RANGE;
+    // Is the crosshair on this star?
+    group.current.getWorldPosition(_w);
+    _aim.copy(_w).sub(camera.position).normalize();
+    camera.getWorldDirection(_fwd);
+    const ang = Math.acos(THREE.MathUtils.clamp(_aim.dot(_fwd), -1, 1));
+    const can = sys.reachable && S.gameMode === "adventure" && !S.jumping;
+    const target = show && can && ang < LOCK_ANGLE;
+    const blocked = camera.position.length() < JUMP_CLEARANCE; // too deep in the star's gravity well
     const cur = !!S.jumpTarget && S.jumpTarget.id === sys.id;
-    if (near && !cur)
+
+    if (target && (!cur || S.jumpTarget.blocked !== blocked))
       useGame.setState({
-        jumpTarget: { id: sys.id, label: `${title} · ${sys.spectral}-TYPE` },
+        jumpTarget: {
+          id: sys.id,
+          blocked,
+          label: `${title} · ${formatLY(sys.ly)}`,
+        },
       });
-    if (!near && cur) useGame.setState({ jumpTarget: null });
-    const g = !!keys.current.KeyG;
-    if (near && g && !prevG.current) jumpTo(sys);
-    prevG.current = g;
+    if (!target && cur) useGame.setState({ jumpTarget: null, jumpPct: 0 });
+
+    // Hold G to spool the jump drive
+    const holding = target && !blocked && !!keys.current.KeyG;
+    if (holding && !spooling.current) {
+      spooling.current = true;
+      startScan();
+    }
+    if (!holding && spooling.current) {
+      spooling.current = false;
+      stopScan();
+    }
+    spool.current = holding
+      ? Math.min(1, spool.current + dt / SPOOL_TIME)
+      : Math.max(0, spool.current - dt * 0.8);
+    if (holding) setScanProgress(spool.current);
+    const pct = Math.round(spool.current * 50) * 2;
+    if (cur && pct !== S.jumpPct) useGame.setState({ jumpPct: pct });
+    if (spool.current >= 1) {
+      spool.current = 0;
+      spooling.current = false;
+      stopScan();
+      jumpTo(sys);
+    }
   });
+
   return (
-    <group position={sys.pos}>
+    <group ref={group} position={scaleDir(sys.dir, SKY_RADIUS * 0.94)}>
       <mesh>
-        <sphereGeometry args={[sys.radius, 32, 32]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
+        <sphereGeometry args={[R, 24, 24]} />
+        <meshBasicMaterial color={color} toneMapped={false} fog={false} />
       </mesh>
-      <sprite scale={[sys.radius * 9, sys.radius * 9, 1]}>
+      <sprite scale={[R * 9, R * 9, 1]}>
         <spriteMaterial
           map={glow}
           transparent
@@ -516,10 +557,11 @@ function NearSystem({ sys }) {
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
+          fog={false}
         />
       </sprite>
       <Html
-        position={[0, sys.radius * 2.4, 0]}
+        position={[0, R * 2.6, 0]}
         center
         zIndexRange={[0, 0]}
         style={{ pointerEvents: "none" }}
@@ -535,7 +577,7 @@ function NearSystem({ sys }) {
         >
           <div style={{ fontSize: 12, letterSpacing: 4 }}>{title}</div>
           <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>
-            {sys.designation} · {sys.spectral}-type · <span ref={distRef} />
+            {sys.designation} · {sys.spectral}-type · {formatLY(sys.ly)}
           </div>
         </div>
       </Html>
@@ -683,10 +725,7 @@ export default function DeepSky() {
   const extras = useMemo(() => extrasFor(seed, gameMode), [seed, gameMode]);
   return (
     <>
-      <SkyShell />
-      {near.map((sys) => (
-        <NearSystem key={`${seed}-${sys.id}`} sys={sys} />
-      ))}
+      <SkyShell near={near} />
       {extras.belt && <AsteroidBelt key={seed} belt={extras.belt} />}
       {extras.comets.map((c) => (
         <Comet key={`${seed}-${c.id}`} c={c} />

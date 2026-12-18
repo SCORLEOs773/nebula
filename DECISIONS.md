@@ -46,3 +46,7 @@
 - DRIFT systems come from seeds: one universeSeed per save, home system = mix(universeSeed, 1), neighbours = mix(seed, 101+i). Slot 0 of every system's neighbours is the system you came from. Planet ids are unique per system (seed-p0...), so scanned/mined records never collide.
 - Jumping: fly within 1500 m of a nearby star and press G. jumpTo() fades out, swaps the system, and hands Ship.jsx an arrival pose through store.arrival. Jumps are free for now (a cost can be added in jumpTo).
 - Planet landing, the Derelicts and all story scenes are story-only until DRIFT gets a generic surface.
+- Scale is display-only: units.js turns world units into AU, km and multiples of c (1 unit = 150,000 km). The 3D scene did not change. Real planet radii are quoted in scan logs through planetRadiusKm(), because the drawn planets are exaggerated.
+- Other stars are light years away. They sit on the sky shell (they never get closer) with a distance in ly. Aim and hold G for 6 s to spool the jump. Jumps are blocked within JUMP_CLEARANCE (1200 units) of the local star.
+- Hazards.jsx watches the ship against hazardBodies() (stars now; companions, black holes and neutron stars later). Hull is stored as whole percent, hazardMath.js holds the numbers, the toggle is settings.hazards. At 0% the ship does an emergency retreat to the arrival point and loses 30% of its resources.
+- Settings live in localStorage under nebula-settings, separate from every save slot. setSetting() in store.js applies and stores them.

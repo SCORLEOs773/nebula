@@ -90,6 +90,18 @@ export const DESTINATION = {
 // ---------- Nearby: real places you can fly toward ----------
 // Each one is a seed for a full system later. reachable stays false until
 // the Exploration systems exist, then these become the first destinations.
+
+// A neighbouring star as seen from here: a direction on the sky and a distance in light years
+function skyPlace(th, d, rand) {
+  const pos = [Math.cos(th) * d, (rand() - 0.5) * 2000, Math.sin(th) * d];
+  const len = Math.hypot(...pos);
+  return {
+    pos,
+    dir: pos.map((v) => v / len),
+    ly: Math.round((2.5 + rand() * 11) * 10) / 10,
+  };
+}
+
 const SPECTRA = [
   { cls: "G", color: [1.25, 1.05, 0.7], rgb: "255,235,190", radius: 70 },
   { cls: "K", color: [1.35, 0.8, 0.45], rgb: "255,190,120", radius: 62 },
@@ -107,7 +119,7 @@ export const NEAR_SYSTEMS = SPECTRA.map((sp, i) => {
     color: sp.color,
     rgb: sp.rgb,
     radius: sp.radius,
-    pos: [Math.cos(th) * d, (rand() - 0.5) * 2000, Math.sin(th) * d],
+    ...skyPlace(th, d, rand),
     seed: SYSTEM_SEED + 1000 + i,
     reachable: false,
   };
@@ -168,7 +180,7 @@ export function nearSystemsFor(seed, gameMode, cameFrom, visited = {}) {
       color: sp.color,
       rgb: sp.rgb,
       radius: sp.radius,
-      pos: [Math.cos(th) * d, (r() - 0.5) * 2000, Math.sin(th) * d],
+      ...skyPlace(th, d, r),
       reachable: true,
     });
   }

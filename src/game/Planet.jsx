@@ -6,12 +6,9 @@ import { makePlanetTexture } from "./planetTexture";
 import Atmosphere from "./Atmosphere";
 import { useGame } from "./store";
 import * as THREE from "three";
+import { formatDistance } from "./units";
 
-function formatDist(d) {
-  return d >= 1000
-    ? (d / 1000).toFixed(2) + " km"
-    : Math.max(0, Math.round(d)) + " m";
-}
+const formatDist = formatDistance; // AU and light units now
 
 export default function Planet({ planet: p }) {
   const group = useRef();

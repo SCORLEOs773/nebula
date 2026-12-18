@@ -15,6 +15,10 @@ React + Vite + React Three Fiber + drei + postprocessing + Zustand. Hosting plan
 - Chapter Two, The Way Out: aftermath transmissions (branch on the first choice), Control's confession when the jump core is built, the stair opens into the Undercroft, the farewell decision (goodbye / wordless), chapter-end overlay with the jump destination. Old saves that finished Chapter One start it on load
 - Deep Sky: seeded backdrop (7 galaxies, 6 nebulae, a black hole, a pulsar, 150 stars plus 31 silent ones clustered in one patch of sky, the thirty-second system appears after the farewell), 5 nearby uncharted stars you can fly toward, an asteroid belt between planets III and IV, 2 comets
 - Chapter Two checklist under the objective, so the jump-core chain is spelled out in game
+- Scale: planets and stars are measured in AU (1 unit = 150,000 km), speed in multiples of light speed (120 units/s is about 60 c). Other stars are light years away: aim at one and hold G to spool a jump (blocked inside 1.2 AU of the local star)
+- Star hazards: warning, then hull damage near a star, hull bar, emergency retreat that costs 30% of resources. Toggle in Settings
+- Settings screen (title and pause): sound, volume, hazards, mouse sensitivity, invert Y. M no longer mutes
+- New ship model (buildShip.js)
 - Two game modes picked on the title screen, each with 3 independent save slots: THE LAST SIGNAL (story) and DRIFT (open universe: endless seeded systems, scan worlds, jump between stars with G; no landing yet). Old saves move into story slot 1
 - Progression: Ferrite/Lumen, Ship Systems (U): Engine Mk I-III, Scanner Mk I-III, Jump Core; 3 Authority derelicts (R to salvage)
 

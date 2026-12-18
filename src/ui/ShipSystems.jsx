@@ -3,6 +3,7 @@ import { useGame, buyUpgrade } from "../game/store";
 import { ENGINE, SCANNER, COSTS, RESOURCES } from "../game/upgrades";
 import { DERELICTS } from "../game/lore";
 import { toggleBlip } from "../game/audio";
+import { formatSpeed, formatDistance } from "../game/units";
 
 function Cost({ cost, res }) {
   return (
@@ -133,10 +134,10 @@ export default function ShipSystems() {
           title={`ENGINE ${ENGINE[e].name}`}
           state={e >= ENGINE.length - 1 ? "MAXED" : ""}
           lines={[
-            `Cruise ${ENGINE[e].max} m/s · boost ${ENGINE[e].boost} m/s`,
+            `Cruise ${formatSpeed(ENGINE[e].max)} · boost ${formatSpeed(ENGINE[e].boost)}`,
             ...(e < ENGINE.length - 1
               ? [
-                  `Next: ${ENGINE[e + 1].name} · ${ENGINE[e + 1].max} / ${ENGINE[e + 1].boost} m/s`,
+                  `Next: ${ENGINE[e + 1].name} · ${formatSpeed(ENGINE[e + 1].max)} / ${formatSpeed(ENGINE[e + 1].boost)}`,
                 ]
               : []),
           ]}
@@ -148,10 +149,10 @@ export default function ShipSystems() {
           title={`SCANNER ${SCANNER[s].name}`}
           state={s >= SCANNER.length - 1 ? "MAXED" : ""}
           lines={[
-            `Range ${SCANNER[s].range} m · scan time ${SCANNER[s].time} s`,
+            `Range ${formatDistance(SCANNER[s].range)} · scan time ${SCANNER[s].time} s`,
             ...(s < SCANNER.length - 1
               ? [
-                  `Next: ${SCANNER[s + 1].name} · ${SCANNER[s + 1].range} m · ${SCANNER[s + 1].time} s`,
+                  `Next: ${SCANNER[s + 1].name} · ${formatDistance(SCANNER[s + 1].range)} · ${SCANNER[s + 1].time} s`,
                 ]
               : []),
             ...(s === 0 ? ["Mk II also resolves distant anomalies."] : []),

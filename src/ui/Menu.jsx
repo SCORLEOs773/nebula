@@ -251,6 +251,14 @@ export default function Menu() {
               RESUME
             </button>
             <button
+              onClick={() => useGame.setState({ showSettings: true })}
+              onMouseEnter={hoverOn}
+              onMouseLeave={hoverOff}
+              style={quiet}
+            >
+              SETTINGS
+            </button>
+            <button
               onClick={exitToTitle}
               onMouseEnter={hoverOn}
               onMouseLeave={hoverOff}

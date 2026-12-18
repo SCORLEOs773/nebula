@@ -6,17 +6,14 @@ import { useGame, completeScan } from "./store";
 import { useControls } from "./useControls";
 import { lockOn, startScan, setScanProgress, stopScan } from "./audio";
 import { SCANNER } from "./upgrades";
+import { formatDistance } from "./units";
 
 const STAR_RANGE = 12000; // the star is catalogued, so it can be targeted from far away
 const _pos = new THREE.Vector3();
 const _fwd = new THREE.Vector3();
 const _v = new THREE.Vector3();
 
-function formatDist(d) {
-  return d >= 1000
-    ? (d / 1000).toFixed(2) + " km"
-    : Math.max(0, Math.round(d)) + " m";
-}
+const formatDist = formatDistance; // AU and light units now
 
 export default function Scanner() {
   const keys = useControls();

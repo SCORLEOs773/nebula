@@ -307,6 +307,18 @@ export default function TitleScreen({ visible, fade }) {
         </div>
       )}
 
+      <button
+        onClick={() => {
+          uiClick();
+          useGame.setState({ showSettings: true });
+        }}
+        onMouseEnter={hoverOn}
+        onMouseLeave={hoverOff}
+        style={{ ...quiet, marginTop: 26 }}
+      >
+        SETTINGS
+      </button>
+
       <div
         style={{
           marginTop: 36,

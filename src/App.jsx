@@ -18,6 +18,8 @@ import { initAudio } from "./game/audio";
 import { saveGame } from "./game/save";
 import Interior from "./game/Interior";
 import Derelicts from "./game/Derelicts";
+import Hazards from "./game/Hazards";
+import Settings from "./ui/Settings";
 import ShipSystems from "./ui/ShipSystems";
 
 export default function App() {
@@ -106,6 +108,7 @@ export default function App() {
         <Ship />
         <Scanner />
         <Derelicts />
+        <Hazards />
         {mode === "surface" && <Surface />}
         {mode === "interior" && <Interior />}
         <EffectComposer>
@@ -119,6 +122,7 @@ export default function App() {
       <Profile />
       <ShipSystems />
       <Menu />
+      <Settings />
     </>
   );
 }

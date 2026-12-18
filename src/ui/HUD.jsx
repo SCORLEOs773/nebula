@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useGame, startChapterTwo } from "../game/store";
 import { SYSTEM, PLANET_TYPES, surfaceGravity } from "../game/systemGen";
-import { toggleMute, toggleBlip } from "../game/audio";
+import { toggleBlip } from "../game/audio";
+import { formatC, formatDistance, JUMP_CLEARANCE } from "../game/units";
 import { requestMouseCapture } from "../game/input";
 import {
   FRAGMENTS,
@@ -12,6 +13,7 @@ import {
   CHAPTER_TWO_END,
   FAREWELL,
   CH2_CHECKLIST,
+  HAZARD_TEXT,
 } from "../game/lore";
 import { ROUNDS } from "../game/echo";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
@@ -54,6 +56,9 @@ export default function HUD() {
   const salvaged = useGame((s) => s.salvaged);
   const ch2Stage = useGame((s) => s.ch2Stage);
   const jumpTarget = useGame((s) => s.jumpTarget);
+  const jumpPct = useGame((s) => s.jumpPct);
+  const hull = useGame((s) => s.hull);
+  const hazard = useGame((s) => s.hazard);
   useGame((s) => s.systemSeed); // redraw when the system changes
   const gainFeed = useGame((s) => s.gainFeed);
   const setPhase = useGame((s) => s.setPhase);
@@ -75,9 +80,6 @@ export default function HUD() {
         toggleBlip();
         useGame.setState((s) => ({ showJournal: !s.showJournal }));
       }
-      if (e.code === "KeyM") {
-        useGame.setState({ muted: toggleMute() });
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -97,14 +99,13 @@ export default function HUD() {
   const fragCount = Object.keys(fragments).length;
   const keptCount = Object.keys(kept).length;
   const derelict = salvage ? DERELICTS.find((d) => d.id === salvage) : null;
-  const m = muted ? "unmute" : "mute";
 
   const hint =
     mode === "surface"
-      ? `Mouse look · WASD walk · Shift run · Space jump · E interact · U systems · J journal · M ${m} · Esc pause`
+      ? `Mouse look · WASD walk · Shift run · Space jump · E interact · U systems · J journal · Esc pause`
       : mode === "interior"
-        ? `Mouse look · WASD walk · Shift run · E interact · J journal · M ${m} · Esc pause`
-        : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend · R salvage · U systems · J journal · M ${m} · Esc pause`;
+        ? `Mouse look · WASD walk · Shift run · E interact · J journal · Esc pause`
+        : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend / hold G at a star to jump · R salvage · U systems · J journal · Esc pause`;
 
   const stat = (label, value) => (
     <div>
@@ -181,7 +182,7 @@ export default function HUD() {
             letterSpacing: 2,
           }}
         >
-          {speed} <span style={{ fontSize: 14, opacity: 0.6 }}>m/s</span>
+          {formatC(speed)} <span style={{ fontSize: 14, opacity: 0.6 }}>c</span>
           {boosting && (
             <span
               style={{
@@ -436,7 +437,54 @@ export default function HUD() {
         </div>
       )}
 
-      {/* Jump prompt (DRIFT) */}
+      {/* Hull and star warning */}
+      {flying && (hazard || hull < 100) && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "13%",
+            transform: "translateX(-50%)",
+            textAlign: "center",
+            minWidth: 280,
+          }}
+        >
+          {hazard && (
+            <div
+              style={{
+                fontSize: 13,
+                letterSpacing: 5,
+                marginBottom: 8,
+                color: hazard.level === 2 ? "#ff6a5a" : "#ffb347",
+              }}
+            >
+              {HAZARD_TEXT[hazard.level]}
+            </div>
+          )}
+          <div style={{ fontSize: 10, letterSpacing: 4, opacity: 0.6 }}>
+            HULL {hull}%
+          </div>
+          <div
+            style={{
+              height: 4,
+              background: "rgba(207,232,255,0.15)",
+              marginTop: 4,
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${hull}%`,
+                background:
+                  hull > 50 ? "#9fe3b0" : hull > 25 ? "#ffb347" : "#ff6a5a",
+                transition: "width 0.3s",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Jump prompt (DRIFT): aim at a star, hold G */}
       {flying && jumpTarget && (
         <div
           style={{
@@ -447,13 +495,32 @@ export default function HUD() {
             textAlign: "center",
             padding: "10px 22px",
             background: "rgba(0,4,14,0.75)",
-            border: "1px solid #9fe3b0",
+            border: `1px solid ${jumpTarget.blocked ? "#ffb347" : "#9fe3b0"}`,
             fontSize: 13,
             letterSpacing: 4,
-            color: "#9fe3b0",
+            color: jumpTarget.blocked ? "#ffb347" : "#9fe3b0",
           }}
         >
-          PRESS G · JUMP TO {jumpTarget.label}
+          {jumpTarget.blocked
+            ? `GRAVITY WELL · GET BEYOND ${formatDistance(JUMP_CLEARANCE)} FROM THE STAR TO JUMP`
+            : `HOLD G · JUMP TO ${jumpTarget.label}`}
+          {!jumpTarget.blocked && jumpPct > 0 && (
+            <div
+              style={{
+                height: 3,
+                background: "rgba(159,227,176,0.2)",
+                marginTop: 8,
+              }}
+            >
+              <div
+                style={{
+                  height: "100%",
+                  width: `${jumpPct}%`,
+                  background: "#9fe3b0",
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 

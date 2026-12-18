@@ -245,8 +245,9 @@ export default function Ship() {
     }
 
     // ---------- FLIGHT ----------
-    ship.rotateY(-mdx * MOUSE_SENS);
-    ship.rotateX(-mdy * MOUSE_SENS * (INVERT_Y ? -1 : 1));
+    const sens = MOUSE_SENS * S.settings.mouseSens;
+    ship.rotateY(-mdx * sens);
+    ship.rotateX(-mdy * sens * (S.settings.invertY ? -1 : 1));
 
     const turn = 1.3 * dt;
     if (k.KeyQ) ship.rotateZ(turn);

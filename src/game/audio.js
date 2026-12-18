@@ -5,7 +5,8 @@ let ctx = null,
   reverbSend = null;
 let engine = null,
   scanVoice = null,
-  muted = false;
+  muted = false,
+  masterVol = 0.8;
 let noiseWhite = null,
   noiseBrown = null;
 
@@ -46,7 +47,7 @@ export function initAudio() {
 
   const comp = ctx.createDynamicsCompressor();
   master = ctx.createGain();
-  master.gain.value = muted ? 0 : 0.8;
+  master.gain.value = muted ? 0 : masterVol;
   master.connect(comp);
   comp.connect(ctx.destination);
 
@@ -352,10 +353,20 @@ export function scanComplete() {
 }
 
 // ---------- Mute ----------
-export function toggleMute() {
-  muted = !muted;
+function applyMaster() {
   if (master)
-    master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.05);
+    master.gain.setTargetAtTime(muted ? 0 : masterVol, ctx.currentTime, 0.05);
+}
+export function setMasterVolume(v) {
+  masterVol = Math.max(0, Math.min(1, v));
+  applyMaster();
+}
+export function setMuted(m) {
+  muted = !!m;
+  applyMaster();
+}
+export function toggleMute() {
+  setMuted(!muted);
   return muted;
 }
 

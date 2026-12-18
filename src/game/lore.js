@@ -1,5 +1,6 @@
 // ALL in-game story text lives here. Read LORE.md before editing.
 import { SYSTEM, PLANET_TYPES, surfaceGravity } from "./systemGen";
+import { planetRadiusKm } from "./units";
 import { ENGINE, COSTS } from "./upgrades";
 
 export const SPEAKERS = {
@@ -900,8 +901,40 @@ export function driftScanLog(p) {
     subtitle: `${def.label} · ${p.designation}`,
     lines: [
       TYPE_LINE[p.type],
-      `Gravity ${surfaceGravity(p)} m/s²${p.ring ? ". A ring system circles the equator" : ""}.`,
+      `Radius ${planetRadiusKm(p).toLocaleString("en-US")} km · gravity ${surfaceGravity(p)} m/s²${p.ring ? ". A ring system circles the equator" : ""}.`,
       pool[Math.abs(p.seed) % pool.length],
     ],
   };
+}
+
+// ---------- Stars are dangerous ----------
+export const HAZARD_TEXT = {
+  1: "STAR PROXIMITY · TURN AWAY",
+  2: "HULL OVERHEATING · LEAVE NOW",
+};
+
+export function hazardTransmissions(level) {
+  return [
+    level === 2
+      ? {
+          speaker: "SHIP",
+          text: "Hull plating is failing. Get out of the star's glare, now.",
+          duration: 6500,
+        }
+      : {
+          speaker: "SHIP",
+          text: "Hull temperature is climbing. The star is too close: turn away.",
+          duration: 7000,
+        },
+  ];
+}
+
+export function retreatTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Hull breach, ${name}. Emergency jump engaged. Some cargo was lost in the dump.`,
+      duration: 8000,
+    },
+  ];
 }
