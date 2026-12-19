@@ -17,6 +17,7 @@ import { descentTransmissions, landingTransmissions } from "./lore";
 import EngineTrail from "./EngineTrail";
 import ShipModel from "./ShipModel";
 import { ENGINE } from "./upgrades";
+import { safeArrival } from "./universe";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 const LAND_RANGE = 450; // metres from the planet's surface
@@ -92,7 +93,7 @@ export default function Ship() {
 
     // A jump hands the ship its arrival pose
     if (S.arrival) {
-      shipPose.pending = S.arrival;
+      shipPose.pending = safeArrival(S.arrival, state.clock.elapsedTime);
       useGame.setState({ arrival: null });
     }
 

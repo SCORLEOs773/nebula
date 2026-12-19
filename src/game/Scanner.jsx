@@ -49,7 +49,7 @@ export default function Scanner() {
     // Find the planet under the crosshair
     let best = null;
     let bestDist = Infinity;
-    for (const p of SYSTEM.planets) {
+    for (const p of SYSTEM.scanTargets || SYSTEM.planets) {
       planetPos(p, state.clock.elapsedTime, _pos);
       _v.copy(_pos).sub(cam.position);
       const d = _v.length();

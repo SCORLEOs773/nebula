@@ -4,7 +4,12 @@ import { initAudio, uiClick, uiHover } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
 import { listSlots, setActiveSlot, loadGame, deleteSave } from "../game/save";
 import { SYSTEM } from "../game/systemGen";
-import { enterSystem, freshUniverse, homeSeed } from "../game/universe";
+import {
+  enterSystem,
+  freshUniverse,
+  homeSeed,
+  arrivalPose,
+} from "../game/universe";
 import { GAME_MODES } from "../game/lore";
 
 const btn = {
@@ -86,6 +91,7 @@ export default function TitleScreen({ visible, fade }) {
         systemSeed: seed,
         cameFrom: null,
         visited: { [seed]: { name: SYSTEM.name } },
+        arrival: arrivalPose(), // checked for safety on the first frame
       });
     } else {
       useGame.setState({ playerName: clean, gameMode: "story" });

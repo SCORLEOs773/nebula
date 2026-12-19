@@ -2,20 +2,42 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGame, playTransmissions, emergencyRetreat } from "./store";
 import { shipPose } from "./save";
-import { SYSTEM } from "./systemGen";
+import { SYSTEM, starPos } from "./systemGen";
 import { hazardTransmissions } from "./lore";
 import { hazardLevel, damagePerSecond, SURFACE } from "./hazardMath";
 
 // How hard each kind of star burns
 const POWER = { M: 0.5, K: 0.8, G: 1, F: 1.3, A: 1.8 };
 
-// Every body in this system that can hurt the ship. Later stages add companions,
-// black holes and neutron stars to this list.
-export function hazardBodies() {
-  const cls = (SYSTEM.star.spectral || "G")[0];
-  return [
-    { x: 0, y: 0, z: 0, radius: SYSTEM.sunRadius, power: POWER[cls] || 1 },
-  ];
+// Every body in this system that can hurt the ship: every star, black hole and neutron star.
+const _p = {
+  x: 0,
+  y: 0,
+  z: 0,
+  set(x, y, z) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    return this;
+  },
+};
+export function hazardBodies(t) {
+  if (!SYSTEM.stars) {
+    const cls = (SYSTEM.star.spectral || "G")[0];
+    return [
+      { x: 0, y: 0, z: 0, radius: SYSTEM.sunRadius, power: POWER[cls] || 1 },
+    ];
+  }
+  return SYSTEM.stars.map((s) => {
+    starPos(s, t, _p);
+    return {
+      x: _p.x,
+      y: _p.y,
+      z: _p.z,
+      radius: s.hazardRadius || s.radius,
+      power: s.power || 1,
+    };
+  });
 }
 
 // Renders nothing. Watches how close the ship is to a star and applies heat damage.
@@ -25,7 +47,7 @@ export default function Hazards() {
   const quiet = useRef(0);
   const warned = useRef({ 1: false, 2: false });
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const S = useGame.getState();
     if (S.phase !== "playing" || S.mode !== "flight" || S.jumping) return;
@@ -37,7 +59,7 @@ export default function Hazards() {
     let lethal = false;
     if (S.settings.hazards) {
       const [x, y, z] = shipPose.pos;
-      for (const b of hazardBodies()) {
+      for (const b of hazardBodies(state.clock.elapsedTime)) {
         const rel = Math.hypot(x - b.x, y - b.y, z - b.z) / b.radius;
         lvl = Math.max(lvl, hazardLevel(rel));
         dps += damagePerSecond(rel, b.power);

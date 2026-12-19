@@ -39,7 +39,7 @@ export default function Planet({ planet: p }) {
       ref={group}
       position={[Math.cos(p.angle) * p.orbit, 0, Math.sin(p.angle) * p.orbit]}
     >
-      <mesh ref={body} rotation={[0.25, 0, 0]}>
+      <mesh ref={body} rotation={[p.axialTilt ?? 0.25, 0, 0]}>
         <sphereGeometry args={[p.radius, 96, 96]} />
         <meshStandardMaterial
           map={texture}
@@ -55,11 +55,17 @@ export default function Planet({ planet: p }) {
       />
 
       {p.ring && (
-        <group rotation={[Math.PI / 2 + tilt, 0, 0]}>
+        <group
+          rotation={
+            p.ringTilt
+              ? [p.ringTilt[0], 0, p.ringTilt[1]]
+              : [Math.PI / 2 + tilt, 0, 0]
+          }
+        >
           <mesh>
             <ringGeometry args={[p.radius * 1.5, p.radius * 2.1, 128]} />
             <meshStandardMaterial
-              color="#cdb89a"
+              color={p.ringColors ? p.ringColors[0] : "#cdb89a"}
               transparent
               opacity={0.5}
               side={THREE.DoubleSide}
@@ -70,7 +76,7 @@ export default function Planet({ planet: p }) {
           <mesh>
             <ringGeometry args={[p.radius * 2.2, p.radius * 2.6, 128]} />
             <meshStandardMaterial
-              color="#b8a285"
+              color={p.ringColors ? p.ringColors[1] : "#b8a285"}
               transparent
               opacity={0.28}
               side={THREE.DoubleSide}

@@ -617,7 +617,7 @@ function AsteroidBelt({ belt }) {
     group.current.rotation.y += dt * 0.0025;
   });
   return (
-    <group ref={group}>
+    <group ref={group} rotation={belt.tilt || [0, 0, 0]}>
       <instancedMesh
         ref={mesh}
         args={[null, null, belt.count]}
@@ -726,7 +726,9 @@ export default function DeepSky() {
   return (
     <>
       <SkyShell near={near} />
-      {extras.belt && <AsteroidBelt key={seed} belt={extras.belt} />}
+      {extras.belts.map((b, i) => (
+        <AsteroidBelt key={`${seed}-b${i}`} belt={b} />
+      ))}
       {extras.comets.map((c) => (
         <Comet key={`${seed}-${c.id}`} c={c} />
       ))}

@@ -1,4 +1,5 @@
 import { mulberry32 } from "./rng";
+import { EXTRA_TYPES } from "./planetTypes";
 
 export const SYSTEM_SEED = 4721;
 export const SHIP_START = [0, 150, 2600];
@@ -101,6 +102,8 @@ export const PLANET_TYPES = {
   },
 };
 
+Object.assign(PLANET_TYPES, EXTRA_TYPES); // more kinds of world live in planetTypes.js
+
 const NAMES = [
   "Halcyon",
   "Oriel",
@@ -175,10 +178,85 @@ export const SYSTEM = generateSystem(SYSTEM_SEED);
 // Lets a loaded save put the planets back where they were.
 export const timeRef = { offset: 0 };
 
-// Shared by Planet rendering and the scanner, so both agree where a planet is.
+// ---------- Orbits ----------
+// Anything without `inc`, `ecc`, `parentStar` or `host` fields (every Vesper planet) keeps
+// its classic flat circular orbit around the origin. Everything else uses the general case:
+// oval, tilted, and possibly circling a companion star or a planet.
+const TAU = Math.PI * 2;
+const _a = { x: 0, y: 0, z: 0 };
+const _b = { x: 0, y: 0, z: 0 };
+
+// Position on an orbit for eccentric anomaly E, relative to whatever it circles
+export function orbitAt(b, E, o) {
+  const e = b.ecc || 0;
+  const x = b.orbit * (Math.cos(E) - e);
+  const z = b.orbit * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(b.argPeri || 0);
+  const sw = Math.sin(b.argPeri || 0);
+  const x1 = x * cw - z * sw;
+  const z1 = x * sw + z * cw;
+  const inc = b.inc || 0;
+  const y2 = z1 * Math.sin(inc);
+  const z2 = z1 * Math.cos(inc);
+  const cn = Math.cos(b.node || 0);
+  const sn = Math.sin(b.node || 0);
+  o.x = x1 * cn + z2 * sn;
+  o.y = y2;
+  o.z = -x1 * sn + z2 * cn;
+  return o;
+}
+
+function solveKepler(M, e) {
+  M = ((M % TAU) + TAU) % TAU;
+  let E = e > 0.8 ? Math.PI : M;
+  for (let i = 0; i < 7; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  return E;
+}
+
+// Points along an orbit, for drawing its path
+export function orbitPoints(b, n = 160) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const o = orbitAt(b, (i / n) * TAU, { x: 0, y: 0, z: 0 });
+    pts.push(o);
+  }
+  return pts;
+}
+
+// Stars: the primary sits at the origin, companions orbit it (or each other)
+export function starPos(star, t, out) {
+  if (!star || star.parent === undefined || star.parent < 0) return out.set(0, 0, 0);
+  const T = t + timeRef.offset;
+  orbitAt(star, solveKepler(star.angle + T * star.orbitSpeed, star.ecc || 0), _a);
+  const ox = _a.x;
+  const oy = _a.y;
+  const oz = _a.z;
+  starPos(SYSTEM.stars[star.parent], t, out);
+  return out.set(out.x + ox, out.y + oy, out.z + oz);
+}
+
+// Shared by Planet rendering, the scanner and the hazards, so everything agrees where a body is.
 export function planetPos(p, t, out) {
-  const a = p.angle + (t + timeRef.offset) * p.orbitSpeed;
-  return out.set(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit);
+  if (p.host) {
+    // landmarks that ride on a star or a planet
+    return p.host.kind === "star"
+      ? starPos(SYSTEM.stars[p.host.index], t, out)
+      : planetPos(SYSTEM.planets[p.host.index], t, out);
+  }
+  const T = t + timeRef.offset;
+  if (p.inc === undefined && p.ecc === undefined && !p.parentStar) {
+    const a = p.angle + T * p.orbitSpeed;
+    return out.set(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit);
+  }
+  orbitAt(p, solveKepler(p.angle + T * p.orbitSpeed, p.ecc || 0), _b);
+  const ox = _b.x;
+  const oy = _b.y;
+  const oz = _b.z;
+  if (p.parentStar) {
+    starPos(SYSTEM.stars[p.parentStar], t, out);
+    return out.set(out.x + ox, out.y + oy, out.z + oz);
+  }
+  return out.set(ox, oy, oz);
 }
 
 // Surface gravity in m/s². Bigger worlds pull harder. Used for jumping.

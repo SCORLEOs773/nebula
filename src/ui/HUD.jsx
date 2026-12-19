@@ -91,7 +91,7 @@ export default function HUD() {
   const onFoot = mode === "surface" || mode === "interior";
   const target =
     flying && lockedId && lockedId !== "star"
-      ? SYSTEM.planets.find((p) => p.id === lockedId)
+      ? (SYSTEM.scanTargets || SYSTEM.planets).find((p) => p.id === lockedId)
       : null;
   const starTarget = flying && lockedId === "star";
   const done = target && scanned[target.id];

@@ -189,41 +189,8 @@ export function nearSystemsFor(seed, gameMode, cameFrom, visited = {}) {
 
 // Asteroid belt and comets. Call after the system has been swapped in.
 export function extrasFor(seed, gameMode) {
-  if (gameMode !== "adventure") return { belt: BELT, comets: COMETS };
-  const r = mulberry32(mix(seed, 303));
-  const ps = SYSTEM.planets;
-  let belt = null;
-  if (ps.length > 2 && r() < 0.55) {
-    const k = Math.floor(r() * (ps.length - 1));
-    const a = ps[k].orbit;
-    const b = ps[k + 1].orbit;
-    belt = {
-      seed: mix(seed, 9),
-      radius: (a + b) / 2,
-      width: Math.min(150, (b - a) * 0.18),
-      height: 35,
-      count: 2200,
-      minSize: 4,
-      maxSize: 26,
-    };
-  }
-  const comets = [];
-  const n = Math.floor(r() * 3);
-  for (let i = 0; i < n; i++) {
-    const a = 4000 + r() * 3000;
-    const eMax = 1 - (SYSTEM.sunRadius * 2.4) / a; // keep clear of the star
-    comets.push({
-      id: `c${i}`,
-      a,
-      e: Math.min(0.82 + r() * 0.1, eMax),
-      inc: (r() - 0.5) * 1.8,
-      arg: r() * TAU,
-      period: 2000 + r() * 2000,
-      phase: r(),
-      tail: 350 + r() * 200,
-    });
-  }
-  return { belt, comets };
+  if (gameMode !== "adventure") return { belts: [BELT], comets: COMETS };
+  return { belts: SYSTEM.belts || [], comets: SYSTEM.comets || [] };
 }
 
 // Each DRIFT system sees the backdrop from a different angle

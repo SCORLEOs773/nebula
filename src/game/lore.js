@@ -851,7 +851,7 @@ export function driftArrivalTransmissions(firstVisit, scannedHere) {
     {
       speaker: "SHIP",
       text: firstVisit
-        ? `Jump complete. ${SYSTEM.title}: ${SYSTEM.star.kind}, ${n} worlds. No traffic on any band.`
+        ? `Jump complete. ${SYSTEM.title}: ${SYSTEM.summary || `${SYSTEM.star.kind}, ${n} worlds`}. No traffic on any band.`
         : `Back in ${SYSTEM.title}. Nothing has changed. Nothing ever does out here.`,
       duration: 8000,
       objective: driftObjective(scannedHere),
@@ -892,18 +892,79 @@ const DRIFT_GIANT_HOOKS = [
   "The upper atmosphere hums at a frequency the ship does not like.",
 ];
 
+const STRUCTURE_LOGS = {
+  dyson: [
+    "A shell of ten million panels, each catching starlight and sending it somewhere else.",
+    "Nothing aboard answers a hail. The panels turn to follow the star, slowly, like flowers.",
+  ],
+  ring: [
+    "A ring of alloy around the world, lit all the way round.",
+    "The lights are on. Nothing has docked here in a very long time.",
+  ],
+  ringworld: [
+    "A band wider than any planet's orbit, turning to hold a sky of its own on the inside.",
+    "Rivers. Cloud. Cities that are dark. Whatever it was built for has not come back.",
+  ],
+  chandelier: [
+    "A mast rising out of the cloud tops, hung with rings of lamps. Each ring is a collector.",
+    "It is drawing the atmosphere up and away, and has been for longer than the planet has had a name.",
+  ],
+  lift: [
+    "A thread of plasma lifted from the star's surface into a collector ring.",
+    "The star is being slowly emptied. The collector is nearly full, and no ship has come to take it.",
+  ],
+  rift: [
+    "A hole in the dark that the scanner cannot put a size on. It turns, or something around it does.",
+    "The stars behind it do not line up with the stars beside it.",
+  ],
+  beacon: [
+    "A single pillar of light on a lonely orbit, pulsing at a rhythm that almost repeats.",
+    "It is not addressed to anyone. It has not been answered.",
+  ],
+  hulk: [
+    "A hull the size of a city, tumbling. Its markings match no registry the ship holds.",
+    "Every airlock is open. Every light is off.",
+  ],
+};
+
 export function driftScanLog(p) {
+  if (p.structure) {
+    return {
+      id: p.id,
+      title: p.name.toUpperCase(),
+      subtitle: `${p.anomaly ? "Anomaly" : "Megastructure"} · ${SYSTEM.title}`,
+      lines: STRUCTURE_LOGS[p.structure],
+    };
+  }
   const def = PLANET_TYPES[p.type];
   const pool = p.giant ? DRIFT_GIANT_HOOKS : DRIFT_HOOKS;
+  const lines = [
+    TYPE_LINE[p.type] || def.blurb,
+    `Radius ${planetRadiusKm(p).toLocaleString("en-US")} km · gravity ${surfaceGravity(p)} m/s²${p.ring ? ". A ring system circles it" : ""}.`,
+  ];
+  if (p.moons && p.moons.length)
+    lines.push(
+      `${p.moons.length} ${p.moons.length === 1 ? "moon" : "moons"} in orbit.`,
+    );
+  const stars = SYSTEM.stars;
+  if (stars && stars.length > 1)
+    lines.push(
+      p.circumbinary
+        ? "It circles the whole group of suns at once."
+        : `It orbits ${stars[p.parentStar].name}, a ${stars[p.parentStar].label}.`,
+    );
+  else if (stars && stars[0].kind !== "ms")
+    lines.push(
+      `Its sun is a ${stars[0].label}. Nothing about that is comfortable.`,
+    );
+  if (Math.abs(p.inc || 0) > 0.5)
+    lines.push("Its orbit is steeply tilted against the rest of the system.");
+  lines.push(pool[Math.abs(p.seed) % pool.length]);
   return {
     id: p.id,
     title: p.name.toUpperCase(),
     subtitle: `${def.label} · ${p.designation}`,
-    lines: [
-      TYPE_LINE[p.type],
-      `Radius ${planetRadiusKm(p).toLocaleString("en-US")} km · gravity ${surfaceGravity(p)} m/s²${p.ring ? ". A ring system circles the equator" : ""}.`,
-      pool[Math.abs(p.seed) % pool.length],
-    ],
+    lines,
   };
 }
 

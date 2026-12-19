@@ -50,3 +50,8 @@
 - Other stars are light years away. They sit on the sky shell (they never get closer) with a distance in ly. Aim and hold G for 6 s to spool the jump. Jumps are blocked within JUMP_CLEARANCE (1200 units) of the local star.
 - Hazards.jsx watches the ship against hazardBodies() (stars now; companions, black holes and neutron stars later). Hull is stored as whole percent, hazardMath.js holds the numbers, the toggle is settings.hazards. At 0% the ship does an emergency retreat to the arrival point and loses 30% of its resources.
 - Settings live in localStorage under nebula-settings, separate from every save slot. setSetting() in store.js applies and stores them.
+- Orbits: bodies with inc/ecc/parentStar/host fields use the general orbit maths in systemGen.js (oval, tilted, can circle a companion star). Bodies without them (all of Vesper) keep the flat circle, so the story system is untouched.
+- Stars: the primary sits at the origin; companions orbit it or each other (SYSTEM.stars, with parent indexes). Planets circle one star (S-type), or circle a tight pair from far out (circumbinary). Ring planes, axial tilt, retrograde orbits and moons are per planet.
+- Landmarks (SYSTEM.structures) are scan targets (SYSTEM.scanTargets) that ride on a host star or planet through planetPos(). Anomalies orbit the primary on their own.
+- Hazards use every star's hazardRadius and power. safeArrival() moves a jump or retreat arrival point if a star, planet or landmark is in the way.
+- Planet kinds: 7 original plus 20 in planetTypes.js. `structure` and `anomaly` are stand-in types so the HUD can label them.
