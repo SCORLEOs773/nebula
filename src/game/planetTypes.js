@@ -308,6 +308,18 @@ export const EXTRA_TYPES = {
     ],
   },
   // ---- stand-ins so scan targets that are not planets still have a label ----
+  star: {
+    label: "Star",
+    atmo: "#000000",
+    atmoStrength: 0,
+    rough: 1,
+    caps: false,
+    blurb: "",
+    palette: [
+      [0, "#444444"],
+      [1, "#888888"],
+    ],
+  },
   structure: {
     label: "Megastructure",
     atmo: "#000000",

@@ -34,6 +34,7 @@ export default function HUD() {
   const captured = useGame((s) => s.mouseCaptured);
   const muted = useGame((s) => s.muted);
   const landState = useGame((s) => s.landState);
+  const landId = useGame((s) => s.landId);
   const heat = useGame((s) => s.heat);
   const fade = useGame((s) => s.fade);
   const prompt = useGame((s) => s.prompt);
@@ -246,7 +247,8 @@ export default function HUD() {
           </div>
           <div>
             <div style={{ fontSize: 10, letterSpacing: 4, opacity: 0.55 }}>
-              STRUCTURE · GRAVITY {(GRAVITY / 9.81).toFixed(2)} g
+              {surf.label || "STRUCTURE"} · GRAVITY{" "}
+              {((surf.g || GRAVITY) / 9.81).toFixed(2)} g
             </div>
             <div style={{ fontSize: 22, letterSpacing: 2 }}>
               {surf.door} <span style={{ fontSize: 13, opacity: 0.6 }}>m</span>
@@ -277,6 +279,30 @@ export default function HUD() {
                   ◆ RESOURCE SIGNAL · {Math.round(surf.node / 5) * 5} m
                 </div>
               )}
+            {surf.poi != null && (
+              <div
+                style={{
+                  fontSize: 11,
+                  letterSpacing: 3,
+                  color: "#ffb347",
+                  marginTop: 4,
+                }}
+              >
+                ◆ ANOMALY SIGNAL · {Math.round(surf.poi / 5) * 5} m
+              </div>
+            )}
+            {surf.life != null && (
+              <div
+                style={{
+                  fontSize: 11,
+                  letterSpacing: 3,
+                  color: "#9fe3b0",
+                  marginTop: 4,
+                }}
+              >
+                ◆ LIFE SIGN · {Math.round(surf.life / 5) * 5} m
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -432,7 +458,7 @@ export default function HUD() {
           }}
         >
           {landState === "ready"
-            ? `PRESS G · BEGIN DESCENT TO ${ANCHOR.name.toUpperCase()}`
+            ? `PRESS G · BEGIN DESCENT TO ${(SYSTEM.planets.find((p) => p.id === landId) || ANCHOR).name.toUpperCase()}`
             : "LANDING SITE UNKNOWN · SCAN THIS WORLD FIRST"}
         </div>
       )}
@@ -650,7 +676,13 @@ export default function HUD() {
             TARGET LOCKED
           </div>
           <div style={{ fontSize: 18, letterSpacing: 3, margin: "6px 0 2px" }}>
-            {done ? target.name.toUpperCase() : "UNKNOWN WORLD"}
+            {done
+              ? target.name.toUpperCase()
+              : target.starIndex !== undefined
+                ? "UNKNOWN STAR"
+                : target.structure
+                  ? "UNKNOWN STRUCTURE"
+                  : "UNKNOWN WORLD"}
           </div>
           <div style={{ fontSize: 12, opacity: 0.65 }}>
             {done

@@ -55,3 +55,7 @@
 - Landmarks (SYSTEM.structures) are scan targets (SYSTEM.scanTargets) that ride on a host star or planet through planetPos(). Anomalies orbit the primary on their own.
 - Hazards use every star's hazardRadius and power. safeArrival() moves a jump or retreat arrival point if a star, planet or landmark is in the way.
 - Planet kinds: 7 original plus 20 in planetTypes.js. `structure` and `anomaly` are stand-in types so the HUD can label them.
+- DRIFT landing: any non-giant planet within 450 units of its surface can be landed on once scanned (store.landId says which). PlanetSurface.jsx builds the world from the planet's seed with worldgen.js. The story keeps its own Surface.jsx.
+- The Cosmopedia stores one entry per discovery in store.cosmo.items. Rarity comes from odds measured by generating 6,000 systems (numbers in cosmopedia.js); an entry's odds multiply every notable trait it has (ringed, 50 moons, orbits a black hole...). Systems are discovered by arriving, everything else by scanning or investigating. Creatures and surface finds are discovered on the ground.
+- Stars are scan targets (type "star") so they can be scanned like planets.
+- Climate zones in universe.js follow each host's orbit range, so most systems have hot, temperate and cold worlds.

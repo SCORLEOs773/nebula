@@ -1,6 +1,7 @@
 // ALL in-game story text lives here. Read LORE.md before editing.
 import { SYSTEM, PLANET_TYPES, surfaceGravity } from "./systemGen";
 import { planetRadiusKm } from "./units";
+import { TIER_LABEL, oneIn } from "./cosmopedia";
 import { ENGINE, COSTS } from "./upgrades";
 
 export const SPEAKERS = {
@@ -927,7 +928,37 @@ const STRUCTURE_LOGS = {
   ],
 };
 
+const STAR_LINES = {
+  ms: "It lights everything here and does not care.",
+  redgiant:
+    "A swollen red giant. It is dying slowly, and everything near it with it.",
+  whitedwarf:
+    "The bare core of a dead star, no bigger than a world and brighter than it has any right to be.",
+  neutron:
+    "A mountain's mass in a city's width, spinning, sweeping its beams across the dark.",
+  blackhole: "The scanner reports a mass and then stops reporting.",
+  browndwarf:
+    "Too small to be a star, too large to be a world. It glows a dull maroon, barely.",
+};
+
 export function driftScanLog(p) {
+  if (p.starIndex !== undefined) {
+    const st = SYSTEM.stars[p.starIndex];
+    return {
+      id: p.id,
+      title: st.name.toUpperCase(),
+      subtitle: `${st.label} · ${SYSTEM.title}`,
+      lines: [
+        `A ${st.label}. Spectral class ${st.spectral}.`,
+        STAR_LINES[st.kind] || STAR_LINES.ms,
+        ...(st.index > 0
+          ? [
+              "A companion: it circles the rest of the system and is circled in turn.",
+            ]
+          : []),
+      ],
+    };
+  }
   if (p.structure) {
     return {
       id: p.id,
@@ -996,6 +1027,108 @@ export function retreatTransmissions(name = "Pilot") {
       speaker: "SHIP",
       text: `Hull breach, ${name}. Emergency jump engaged. Some cargo was lost in the dump.`,
       duration: 8000,
+    },
+  ];
+}
+
+// ---------- Landing, surface finds and creatures (DRIFT) ----------
+export function driftLandingTransmissions(p, g, creatures, name = "Pilot") {
+  const def = PLANET_TYPES[p.type];
+  const lines = [
+    {
+      speaker: "SHIP",
+      text: `Touchdown on ${p.name}, ${name}. Gravity ${(g / 9.81).toFixed(2)} g. ${TYPE_LINE[p.type] || def.blurb}`,
+      duration: 11000,
+    },
+  ];
+  if (creatures > 0)
+    lines.push({
+      speaker: "SHIP",
+      text: "Something out there is moving. Keep your distance, or do not.",
+      duration: 6500,
+    });
+  return lines;
+}
+
+const FIND_TEXT = {
+  wreck: [
+    "A hull older than any registry the ship holds, half sunk into the ground.",
+    "The cargo bay is open and mostly empty. What was left, you take.",
+  ],
+  ruins: [
+    "A ring of worked stone, much older than the dust in its joints.",
+    "The carvings are not a language. They are a pattern, repeated, and it feels as if the pattern is looking back.",
+  ],
+  monolith: [
+    "A black slab, perfectly flat and perfectly cold.",
+    "The scanner finds nothing inside it, and nothing that made it. Your reflection does not quite move with you.",
+  ],
+};
+export function findLog(f, line) {
+  return {
+    id: f.id,
+    title: f.name.toUpperCase(),
+    subtitle: `Surface find · ${f.planetName}`,
+    lines: [...FIND_TEXT[f.kind], ...(line ? [line] : [])],
+  };
+}
+
+const PLAN_TEXT = {
+  grazer: [
+    "A broad, slow animal grazing on something the ground grows.",
+    "It watches you for a long time before deciding to leave.",
+  ],
+  skitter: [
+    "Quick, low and many-legged. It is gone before the scanner finishes.",
+    "Its trail is a line of tiny, regular footprints.",
+  ],
+  floater: [
+    "A pale dome drifting a few metres off the ground, trailing fine threads.",
+    "It follows you at a distance, and stops when you stop.",
+  ],
+  giant: [
+    "A mountain with legs. It does not notice you, or does not mind.",
+    "The ground feels it before you hear it.",
+  ],
+};
+export function speciesName(c) {
+  const a = [
+    "Vel",
+    "Orr",
+    "Kes",
+    "Thal",
+    "Nim",
+    "Ur",
+    "Sev",
+    "Ilo",
+    "Rha",
+    "Qua",
+  ];
+  const b = ["ine", "ax", "oth", "ia", "un", "ell", "ar", "ixi"];
+  const s = Math.abs(c.seed);
+  return `${a[s % a.length]}${b[(s >> 3) % b.length]} ${c.plan}`;
+}
+export function creatureLog(c, line) {
+  return {
+    id: c.id,
+    title: c.species.toUpperCase(),
+    subtitle: `${c.glow ? "Luminous " : ""}life form · ${c.planetName}`,
+    lines: [
+      ...PLAN_TEXT[c.plan],
+      ...(c.glow
+        ? ["It glows, softly, in a pattern that almost repeats."]
+        : []),
+      ...(line ? [line] : []),
+    ],
+  };
+}
+
+export function cosmoTransmissions(e) {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Cosmopedia entry: ${e.name}. ${TIER_LABEL[e.tier]}: ${e.reason}. About one in ${oneIn(e.p)}.`,
+      duration: 9500,
     },
   ];
 }

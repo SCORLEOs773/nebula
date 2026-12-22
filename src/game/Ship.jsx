@@ -20,6 +20,11 @@ import { ENGINE } from "./upgrades";
 import { safeArrival } from "./universe";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
+// The world being landed on: the signal planet in the story, the chosen world in DRIFT
+const landPlanet = (S) =>
+  S.gameMode === "adventure"
+    ? SYSTEM.planets.find((p) => p.id === S.landId) || ANCHOR
+    : ANCHOR;
 const LAND_RANGE = 450; // metres from the planet's surface
 
 const CAM_OFFSET = new THREE.Vector3(0, 2.2, 9);
@@ -142,9 +147,10 @@ export default function Ship() {
       setEngine(0, false, false);
       setReentry(0);
       if (S.liftoffRequested) {
-        planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+        const LP = landPlanet(S);
+        planetPos(LP, state.clock.elapsedTime, _pos);
         _dir.set(0.5, 0.45, 0.74).normalize();
-        ship.position.copy(_pos).addScaledVector(_dir, ANCHOR.radius + 180);
+        ship.position.copy(_pos).addScaledVector(_dir, LP.radius + 180);
         _m.lookAt(ship.position, _pos, Y);
         ship.quaternion.setFromRotationMatrix(_m);
         ship.updateMatrixWorld();
@@ -170,9 +176,10 @@ export default function Ship() {
 
     // ---------- DESCENT: autopilot to the surface ----------
     if (S.mode === "descent") {
-      planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+      const LP = landPlanet(S);
+      planetPos(LP, state.clock.elapsedTime, _pos);
       _dir.copy(_pos).sub(ship.position);
-      const surf = _dir.length() - ANCHOR.radius;
+      const surf = _dir.length() - LP.radius;
       _dir.normalize();
 
       _m.lookAt(ship.position, _pos, Y);
@@ -236,7 +243,7 @@ export default function Ship() {
           speed: 0,
           landedBefore: true,
         });
-        if (first)
+        if (first && S.gameMode === "story")
           playTransmissions(
             landingTransmissions(ANCHOR, S.playerName || "Pilot"),
             2500,
@@ -279,16 +286,28 @@ export default function Ship() {
     setEngine(speed.current / BOOST_SPEED, boostingNow, true);
     setReentry(0);
 
-    // Landing availability near the signal planet
-    planetPos(ANCHOR, state.clock.elapsedTime, _pos);
-    const surfA = ship.position.distanceTo(_pos) - ANCHOR.radius;
-    const next =
-      S.gameMode === "story" && surfA < LAND_RANGE
-        ? S.scanned[ANCHOR.id]
-          ? "ready"
-          : "locked"
-        : "none";
-    if (next !== S.landState) useGame.setState({ landState: next });
+    // Landing availability: the signal planet in the story, any rocky world in DRIFT
+    let land = null;
+    let landSurf = Infinity;
+    if (S.gameMode === "story") {
+      planetPos(ANCHOR, state.clock.elapsedTime, _pos);
+      landSurf = ship.position.distanceTo(_pos) - ANCHOR.radius;
+      if (landSurf < LAND_RANGE) land = ANCHOR;
+    } else {
+      for (const p of SYSTEM.planets) {
+        if (p.giant) continue; // gas and ice giants have no surface
+        planetPos(p, state.clock.elapsedTime, _pos);
+        const d = ship.position.distanceTo(_pos) - p.radius;
+        if (d < LAND_RANGE && d < landSurf) {
+          land = p;
+          landSurf = d;
+        }
+      }
+    }
+    const next = !land ? "none" : S.scanned[land.id] ? "ready" : "locked";
+    const nextId = land ? land.id : null;
+    if (next !== S.landState || nextId !== S.landId)
+      useGame.setState({ landState: next, landId: nextId });
 
     if (k.KeyG && next === "ready") {
       useGame.setState({ mode: "descent", landState: "none" });

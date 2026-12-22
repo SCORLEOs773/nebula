@@ -368,6 +368,25 @@ function makeMoons(r, radius, giant, type, orbit) {
   return moons;
 }
 
+// Every star can be scanned, so it can go in the Cosmopedia
+function starTarget(s) {
+  return {
+    id: s.id,
+    index: 3,
+    name: s.name,
+    designation: s.label,
+    type: "star",
+    starIndex: s.index,
+    radius: Math.max(60, s.radius * 1.25),
+    host: { kind: "star", index: s.index },
+    giant: false,
+    anchor: false,
+    orbit: 0,
+    angle: 0,
+    orbitSpeed: 0,
+  };
+}
+
 // ---------------------------------------------------------------- the generator
 export function generateExploreSystem(seed) {
   const r = mulberry32(mix(seed, 1));
@@ -528,20 +547,19 @@ export function generateExploreSystem(seed) {
       ]),
     );
     const ratio = 1.28 + r() * 0.6;
-    const frost = 750 * Math.sqrt(Math.max(0.5, star.power));
+    // Zones follow where a planet sits in this host's range of orbits, so every system gets some of each
+    const span = Math.log(
+      Math.max(2, Math.min(host.outer, host.inner * 8) / host.inner),
+    );
+    const shift = Math.max(-0.1, Math.min(0.15, (star.power - 1) * 0.1));
     let a = host.inner * (1 + r() * 0.2);
     for (let i = 0; i < count && a <= host.outer && planets.length < 12; i++) {
       const exotic =
         star.kind === "neutron" ||
         star.kind === "blackhole" ||
         star.kind === "whitedwarf";
-      const zone = exotic
-        ? DEAD
-        : a < frost * 0.55
-          ? HOT
-          : a < frost * 1.5
-            ? TEMP
-            : COLD;
+      const zt = Math.log(a / host.inner) / span - shift;
+      const zone = exotic ? DEAD : zt < 0.18 ? HOT : zt < 0.55 ? TEMP : COLD;
       const type = weighted(
         r,
         star.kind === "browndwarf" && zone === HOT ? COLD : zone,
@@ -870,7 +888,7 @@ export function generateExploreSystem(seed) {
     stars,
     planets,
     structures,
-    scanTargets: [...planets, ...structures],
+    scanTargets: [...planets, ...structures, ...stars.map(starTarget)],
     belts,
     comets,
     summary: bits.join(", "),

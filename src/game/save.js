@@ -1,5 +1,5 @@
 import { useGame, resumeChapterTwo } from "./store";
-import { timeRef, SYSTEM_SEED } from "./systemGen";
+import { timeRef, SYSTEM, SYSTEM_SEED } from "./systemGen";
 import { enterSystem } from "./universe";
 import { slotDetail } from "./lore";
 
@@ -123,6 +123,9 @@ export function saveGame() {
         ch2Stage: s.ch2Stage,
         farewell: s.farewell,
         hull: s.hull,
+        landId: s.landId,
+        finds: s.finds,
+        cosmo: s.cosmo,
         resources: s.resources,
         upgrades: s.upgrades,
         nodes: s.nodes,
@@ -199,6 +202,10 @@ export function loadGame() {
     farewellOpen: false,
     ch2End: false,
     hull: d.hull ?? 100,
+    landId: d.landId || null,
+    finds: d.finds || {},
+    cosmo: d.cosmo || { items: {} },
+    showCosmo: false,
     resources: d.resources || { ferrite: 0, lumen: 0 },
     upgrades: d.upgrades || { engine: 0, scanner: 0, jump: false },
     nodes: d.nodes || {},
@@ -227,6 +234,15 @@ export function loadGame() {
     prompt: null,
     surf: null,
   });
+
+  // A DRIFT save made on a surface needs its world: if it is gone, wait in orbit
+  if (
+    adventure &&
+    useGame.getState().mode === "surface" &&
+    !SYSTEM.planets.some((p) => p.id === d.landId)
+  )
+    useGame.setState({ mode: "flight" });
+
   // Old saves that already finished Chapter One start Chapter Two here
   resumeChapterTwo();
   return true;

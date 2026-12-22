@@ -51,10 +51,25 @@ import {
   driftArrivalTransmissions,
   driftObjective,
   retreatTransmissions,
+  cosmoTransmissions,
+  driftLandingTransmissions,
+  findLog,
+  creatureLog,
+  speciesName,
 } from "./lore";
 import { SYSTEM, SYSTEM_SEED } from "./systemGen";
 import { enterSystem, arrivalPose } from "./universe";
 import { loadSettings, saveSettings } from "./settings";
+import {
+  describePlanet,
+  describeStar,
+  describeStructure,
+  describeSystem,
+  describeFind,
+  describeCreature,
+  TIER_LABEL,
+  oneIn,
+} from "./cosmopedia";
 import { ACHIEVEMENTS } from "./achievements";
 import { NODES } from "./terrain";
 import { COSTS, scanReward, SALVAGE_REWARD } from "./upgrades";
@@ -129,6 +144,11 @@ export const useGame = create((set) => ({
   hull: 100, // percent
   hazard: null, // { level: 1 | 2 } while close to a star
   jumpPct: 0, // jump drive spool, 0 to 100
+  // landing and the Cosmopedia (DRIFT)
+  landId: null, // the planet being landed on
+  finds: {}, // surface finds investigated, worlds landed on
+  cosmo: { items: {} }, // everything discovered
+  showCosmo: false,
   // progression
   resources: { ferrite: 0, lumen: 0 },
   upgrades: { engine: 0, scanner: 0, jump: false },
@@ -208,7 +228,8 @@ export function mineNode(n) {
   mineSound();
   addResources({ [n.kind]: n.amount });
   unlock("first_mine");
-  if (Object.keys(nodes).length >= NODES.length) unlock("prospector");
+  if (s.gameMode === "story" && Object.keys(nodes).length >= NODES.length)
+    unlock("prospector");
 }
 
 export function salvageDerelict(d) {
@@ -268,6 +289,10 @@ export function completeScan(planet) {
   if (s.scanned[planet.id]) return;
   const adventure = s.gameMode === "adventure";
   const entry = adventure ? driftScanLog(planet) : scanLog(planet);
+  if (adventure) {
+    const found = discoverScanned(planet); // adds it to the Cosmopedia
+    if (found) entry.lines = [...entry.lines, found];
+  }
   const scanned = { ...s.scanned, [planet.id]: true };
 
   useGame.setState({ scanned });
@@ -514,6 +539,78 @@ export function stairSealedHint() {
   playTransmissions(stairSealedTransmissions(), 500);
 }
 
+// ---------- The Cosmopedia (DRIFT) ----------
+// Records a discovery once. Rare finds earn achievements and a line from the ship.
+export function discover(e) {
+  const s = useGame.getState();
+  if (s.cosmo.items[e.id]) return null;
+  const items = { ...s.cosmo.items, [e.id]: { ...e, at: Date.now() } };
+  useGame.setState({ cosmo: { ...s.cosmo, items } });
+  unlock("cosmo_first");
+  if (e.tier >= 2) unlock("cosmo_rare");
+  if (e.tier >= 3) unlock("cosmo_epic");
+  if (e.tier >= 4) unlock("cosmo_legend");
+  const n = Object.keys(items).length;
+  if (n >= 25) unlock("cosmo_25");
+  if (n >= 100) unlock("cosmo_100");
+  if (e.tier >= 2) playTransmissions(cosmoTransmissions(e), 2200);
+  return `Cosmopedia · ${TIER_LABEL[e.tier]} · ${e.reason} · about 1 in ${oneIn(e.p)}`;
+}
+
+export function discoverScanned(t) {
+  if (t.starIndex !== undefined)
+    return discover(describeStar(SYSTEM.stars[t.starIndex]));
+  if (t.structure) return discover(describeStructure(t));
+  return discover(describePlanet(t));
+}
+
+// Reaching a system is enough to discover it
+export function discoverSystem() {
+  if (SYSTEM.stars) discover(describeSystem(SYSTEM));
+}
+
+// ---------- Landing on any world (DRIFT) ----------
+export function announceLanding(p, world) {
+  const s = useGame.getState();
+  const key = "land-" + p.id;
+  if (s.finds[key]) return;
+  const finds = { ...s.finds, [key]: true };
+  useGame.setState({ finds });
+  if (Object.keys(finds).filter((k) => k.startsWith("land-")).length >= 5)
+    unlock("drift_land5");
+  playTransmissions(
+    driftLandingTransmissions(
+      p,
+      world.gravity,
+      world.creatures.length,
+      s.playerName || "Pilot",
+    ),
+    1500,
+  );
+}
+
+export function investigateFind(f) {
+  const s = useGame.getState();
+  if (s.finds[f.id]) return;
+  useGame.setState({ finds: { ...s.finds, [f.id]: true } });
+  pickupChime();
+  addResources(f.reward);
+  const line = discover(describeFind(f));
+  pushLog(findLog(f, line), "SURFACE FIND");
+}
+
+export function scanCreature(c) {
+  const s = useGame.getState();
+  if (s.scanned[c.id]) return;
+  useGame.setState({ scanned: { ...s.scanned, [c.id]: true } });
+  scanComplete();
+  const named = { ...c, species: speciesName(c) };
+  const line = discover(describeCreature(named));
+  unlock("first_life");
+  addResources({ lumen: 2 });
+  pushLog(creatureLog(named, line), "LIFE FORM RECORDED");
+}
+
 // ---------- Settings and hull ----------
 export function setSetting(key, value) {
   const settings = { ...useGame.getState().settings, [key]: value };
@@ -572,6 +669,7 @@ export function jumpTo(sys) {
       speed: 0,
     });
     unlock("drift_jump");
+    discoverSystem();
     if (Object.keys(visited).length >= 5) unlock("drift_five");
     playTransmissions(driftArrivalTransmissions(firstVisit, here), 800);
   }, 1600);

@@ -5,13 +5,14 @@ import World from "./game/World";
 import Ship from "./game/Ship";
 import Scanner from "./game/Scanner";
 import Surface from "./game/Surface";
+import PlanetSurface from "./game/PlanetSurface";
 import HUD from "./ui/HUD";
 import Menu from "./ui/Menu";
 import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Profile from "./ui/Profile";
-import { useGame, playTransmissions } from "./game/store";
+import { useGame, playTransmissions, discoverSystem } from "./game/store";
 import { introTransmissions, driftIntroTransmissions } from "./game/lore";
 import { setupInput } from "./game/input";
 import { initAudio } from "./game/audio";
@@ -20,11 +21,13 @@ import Interior from "./game/Interior";
 import Derelicts from "./game/Derelicts";
 import Hazards from "./game/Hazards";
 import Settings from "./ui/Settings";
+import Cosmopedia from "./ui/Cosmopedia";
 import ShipSystems from "./ui/ShipSystems";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
   const mode = useGame((s) => s.mode);
+  const gameMode = useGame((s) => s.gameMode);
 
   // Mouse input + audio unlock (browsers require a click or key first)
   useEffect(() => {
@@ -96,6 +99,7 @@ export default function App() {
           ? driftIntroTransmissions(name)
           : introTransmissions(name),
       );
+      if (s.gameMode === "adventure") discoverSystem(); // the home system is the first entry
     }
   }, [phase]);
 
@@ -109,7 +113,8 @@ export default function App() {
         <Scanner />
         <Derelicts />
         <Hazards />
-        {mode === "surface" && <Surface />}
+        {mode === "surface" &&
+          (gameMode === "adventure" ? <PlanetSurface /> : <Surface />)}
         {mode === "interior" && <Interior />}
         <EffectComposer>
           <Bloom luminanceThreshold={0.7} intensity={1.1} mipmapBlur />
@@ -123,6 +128,7 @@ export default function App() {
       <ShipSystems />
       <Menu />
       <Settings />
+      <Cosmopedia />
     </>
   );
 }

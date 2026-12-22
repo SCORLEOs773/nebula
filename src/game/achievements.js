@@ -78,5 +78,19 @@ export const ACHIEVEMENTS = {
     title: "EVERY WORLD",
     text: "You surveyed every world in a system.",
   },
+  cosmo_first: { title: "FIRST ENTRY", text: "You added to the Cosmopedia." },
+  cosmo_rare: { title: "RARE FIND", text: "You discovered something rare." },
+  cosmo_epic: { title: "EPIC FIND", text: "You discovered something epic." },
+  cosmo_legend: {
+    title: "ONCE IN A GALAXY",
+    text: "You discovered something legendary.",
+  },
+  cosmo_25: { title: "CURATOR", text: "You recorded 25 discoveries." },
+  cosmo_100: { title: "ENCYCLOPAEDIST", text: "You recorded 100 discoveries." },
+  first_life: { title: "NOT ALONE", text: "You recorded a living creature." },
+  drift_land5: {
+    title: "FIVE WORLDS UNDERFOOT",
+    text: "You landed on five different worlds.",
+  },
 };
 export const ACHIEVEMENT_COUNT = Object.keys(ACHIEVEMENTS).length;

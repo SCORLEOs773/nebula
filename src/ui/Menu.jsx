@@ -60,6 +60,7 @@ export default function Menu() {
   const introPlayed = useGame((s) => s.introPlayed);
   const playerName = useGame((s) => s.playerName);
   const mode = useGame((s) => s.mode);
+  const gameMode = useGame((s) => s.gameMode);
   const objective = useGame((s) => s.objective);
   const scanned = useGame((s) => s.scanned);
   const ach = useGame((s) => s.achievements);
@@ -68,6 +69,7 @@ export default function Menu() {
   const setPhase = useGame((s) => s.setPhase);
   const visible = phase === "menu";
   const sessionActive = introPlayed && !!playerName;
+  const landId = useGame((s) => s.landId);
 
   const [view, setView] = useState("main"); // title screen only: 'main' | 'name'
   const [name, setName] = useState("");
@@ -138,16 +140,18 @@ export default function Menu() {
       mode === "interior"
         ? "INSIDE THE STRUCTURE"
         : mode === "surface"
-          ? `ON THE SURFACE · ${SYSTEM.planets.find((p) => p.anchor).name.toUpperCase()}`
+          ? `ON THE SURFACE · ${(SYSTEM.planets.find((p) => p.id === landId)?.name || "UNKNOWN WORLD").toUpperCase()}`
           : mode === "descent"
             ? "DESCENDING"
             : `IN ORBIT · ${SYSTEM.title.toUpperCase()}`;
-    const keys =
+    const baseKeys =
       mode === "surface"
         ? [...SURFACE_KEYS, ["Space", "Jump"]]
         : mode === "interior"
           ? SURFACE_KEYS
           : FLIGHT_KEYS;
+    const keys =
+      gameMode === "adventure" ? [...baseKeys, ["C", "Cosmopedia"]] : baseKeys;
     const stat = (label, value) => (
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 10, letterSpacing: 3, opacity: 0.5 }}>

@@ -16,6 +16,8 @@ React + Vite + React Three Fiber + drei + postprocessing + Zustand. Hosting plan
 - Deep Sky: seeded backdrop (7 galaxies, 6 nebulae, a black hole, a pulsar, 150 stars plus 31 silent ones clustered in one patch of sky, the thirty-second system appears after the farewell), 5 nearby uncharted stars you can fly toward, an asteroid belt between planets III and IV, 2 comets
 - Chapter Two checklist under the objective, so the jump-core chain is spelled out in game
 - DRIFT systems are now varied (universe.js): 1 to 7 stars in hierarchies, circumbinary and single-star orbits, black hole, neutron star, white dwarf, brown dwarf and red giant systems, 1 to 12 planets of 27 kinds on tilted oval orbits, ring planes at any angle, 0 to 50 moons, 0 to 3 belts, 0 to 4 comets, and rare landmarks: Dyson swarm, orbital ring, ringworld, chandelier rig, stellar lift, rift, beacon, hulk. Planets and moons are not landable yet
+- Landing on any rocky world in DRIFT (PlanetSurface.jsx, worldgen.js): terrain shaped per planet type, seas, sky with every sun above the horizon, plants, resource nodes, surface finds (crashed vessel, ancient ruins, monolith), and creatures (grazer, skitter, floater, giant) that can be scanned. Gas and ice giants have no surface
+- Cosmopedia (C, DRIFT only): systems, stars, planets, anomalies and life, with measured rarity (Common to Legendary), a collection grid per section and achievements. Stars are scannable now
 - Scale: planets and stars are measured in AU (1 unit = 150,000 km), speed in multiples of light speed (120 units/s is about 60 c). Other stars are light years away: aim at one and hold G to spool a jump (blocked inside 1.2 AU of the local star)
 - Star hazards: warning, then hull damage near a star, hull bar, emergency retreat that costs 30% of resources. Toggle in Settings
 - Settings screen (title and pause): sound, volume, hazards, mouse sensitivity, invert Y. M no longer mutes
@@ -25,7 +27,7 @@ React + Vite + React Three Fiber + drei + postprocessing + Zustand. Hosting plan
 
 ## Next
 
-1. DRIFT: land on any planet (Stage 3), then creatures and points of interest (Stage 4), wormholes, random events, trading
+1. DRIFT: more things on the ground (caves, bases, hostile life), moons you can land on, wormholes, random events, trading
 2. Chapter Three: a second star system (the thirty-second system), the jump itself; read store.choice and store.farewell
 3. Surface hazards / threats, more upgrade uses (hull, shields)
 
