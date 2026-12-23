@@ -8,6 +8,7 @@ import Atmosphere from "./Atmosphere";
 import DeepSky from "./DeepSky.jsx";
 import { SystemStars, OrbitPath, Moons } from "./SystemBodies";
 import Megastructures from "./Megastructures";
+import Traffic from "./Traffic";
 import { useGame } from "./store";
 
 // Stars stay centered on the camera so they always look infinitely far away.
@@ -109,6 +110,7 @@ export default function World() {
         <StarField />
         <DeepSky />
         <Megastructures />
+        <Traffic />
         {SYSTEM.stars ? <SystemStars /> : <Sun radius={SYSTEM.sunRadius} />}
         {SYSTEM.planets.map((p) => (
           <group key={p.id}>

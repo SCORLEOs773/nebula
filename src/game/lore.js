@@ -1161,6 +1161,16 @@ export function jetpackTransmissions(name = "Pilot") {
   ];
 }
 
+export function shipHailTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Another vessel, ${name}. It does not answer, but it dips its lights as it passes.`,
+      duration: 7500,
+    },
+  ];
+}
+
 export function cosmoTransmissions(e) {
   return [
     {

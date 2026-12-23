@@ -16,6 +16,7 @@ import {
 import { descentTransmissions, landingTransmissions } from "./lore";
 import EngineTrail from "./EngineTrail";
 import ShipModel from "./ShipModel";
+import ShipFx from "./ShipFx";
 import { ENGINE } from "./upgrades";
 import { safeArrival } from "./universe";
 
@@ -327,6 +328,7 @@ export default function Ship() {
     <>
       <group ref={ref} position={SHIP_START}>
         <ShipModel />
+        <ShipFx />
         {/* Re-entry plasma shell */}
         <mesh ref={plasma} position={[0, 0, -2.2]}>
           <sphereGeometry args={[1.6, 24, 24]} />

@@ -434,6 +434,29 @@ export function achievementChime() {
 }
 
 // ---------- Surface ----------
+let charge = null;
+
+export function setCharge(level) {
+  if (!ctx) return;
+  if (!charge) {
+    if (level <= 0) return;
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(sfx);
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 900;
+    osc.connect(lp);
+    lp.connect(out);
+    osc.start();
+    charge = { out, osc };
+  }
+  charge.out.gain.setTargetAtTime(level * 0.09, ctx.currentTime, 0.08);
+  charge.osc.frequency.setTargetAtTime(70 + level * 420, ctx.currentTime, 0.08);
+}
+
 let wind = null;
 let jet = null;
 
