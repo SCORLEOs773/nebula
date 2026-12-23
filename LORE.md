@@ -34,10 +34,10 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - The Voice says: "It is not a test. I only want to learn how you sound." It learns voices, then names.
 - The Hall of the Kept: MERIDIAN's four crew stand as luminous figures, alive, unchanged for 47 years, at peace. The cost of the peace is that they lose their wanting. Varga cannot remember why she warned anyone. Okafor writes one sentence forever. Reyes stopped needing the way back. Tam dreams the same dream.
 - The Voice asks the player to answer it. Choice made: "answered" or "silent" (stored in save as `choice`). Answered: the Voice says it only wants to ask something later; Control says the signal changed. Silent: the Voice says silence never lasts; Control promises to reveal what it should have said before the player left.
-- Control knows more than it has said (still open: what the Authority knows, and who removed Varga's warning).
+- Control knows more than it has said (still open: what the Authority knows). Chapter Two reveals that Control removed Varga's warning.
 - A stair descends from the end of the hall. Chapter One ends there.
 - Three Authority survey ships (KITE 29 yrs ago, PENNANT 18, ARGO 6) lie in orbit around the fourth planet. They were SENT in secret, with the same sealed orders and the same seal as MERIDIAN's, and left here. Their logs: the beacon speaks names; a pilot heard his dead daughter; ARGO left its nav core "for whoever comes next: the only way out we trust."
-- Control: the registry numbers are real, sealed above its clearance. It "did not send them" and "thinks it knows who did", but not on this channel. (Open: who is above Control? Who removed Varga's warning?)
+- Control: the registry numbers are real, sealed above its clearance. It "did not send them" and "thinks it knows who did", but not on this channel. (Open: who is above Control?)
 - Three nav-cores + resources = the Jump Core. The Voice's reaction: "You are building a way out. Do not leave without saying goodbye."
 - Resources: Ferrite and Lumen, from scans, surface nodes, wrecks.
 - The star is always known (Vesper, G2V); no scan required.
@@ -72,9 +72,9 @@ Not only WHAT happened, but WHY, and whether it SHOULD be reversed.
 ## Delivery channel status
 
 | Channel                    | Status         |
-| -------------------------- | -------------- |
+| -------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
 | Transmissions              | Built (Step 3) |
 | Objective HUD              | Built (Step 3) |
-| Planet scan logs           | Built (Step 4) |
+| Planet scan logs           | Built (Step 4) | (still open: what the Authority knows). Chapter Two reveals that Control removed Varga's warning. |
 | Environmental storytelling | Phase 2/3      |
 | Decisions/consequences     | Phase 3        |

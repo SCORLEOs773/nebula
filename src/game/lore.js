@@ -1051,6 +1051,30 @@ export function driftLandingTransmissions(p, g, creatures, name = "Pilot") {
 }
 
 const FIND_TEXT = {
+  dome: [
+    "A dome of pale shell under the frost, sealed from the inside.",
+    "The air trapped in it is older than the ice.",
+  ],
+  pillars: [
+    "Two rows of columns, drowned to their shoulders.",
+    "The wind has not worn the side that faces inward.",
+  ],
+  arch: [
+    "An arch that the growth has wrapped but not broken.",
+    "Nothing roots on the inner curve.",
+  ],
+  forge: [
+    "A furnace of fitted basalt, still warm at the centre.",
+    "There is no fuel anywhere, and no ash.",
+  ],
+  lattice: [
+    "Crystals standing in a circle, too even to have grown.",
+    "When you step close, they hum, then stop.",
+  ],
+  mast: [
+    "A relay mast, its dish turned to an empty patch of sky.",
+    "It has no power. It is still aimed.",
+  ],
   wreck: [
     "A hull older than any registry the ship holds, half sunk into the ground.",
     "The cargo bay is open and mostly empty. What was left, you take.",
@@ -1074,6 +1098,10 @@ export function findLog(f, line) {
 }
 
 const PLAN_TEXT = {
+  flyer: [
+    "Long thin wings, riding the air in slow circles.",
+    "The flock turns together, with no leader you can find.",
+  ],
   grazer: [
     "A broad, slow animal grazing on something the ground grows.",
     "It watches you for a long time before deciding to leave.",
@@ -1121,6 +1149,16 @@ export function creatureLog(c, line) {
       ...(line ? [line] : []),
     ],
   };
+}
+
+export function jetpackTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Jetpack online, ${name}. From up there you can see how much of this world nobody has walked.`,
+      duration: 7000,
+    },
+  ];
 }
 
 export function cosmoTransmissions(e) {

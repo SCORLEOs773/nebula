@@ -53,6 +53,7 @@ import {
   retreatTransmissions,
   cosmoTransmissions,
   driftLandingTransmissions,
+  jetpackTransmissions,
   findLog,
   creatureLog,
   speciesName,
@@ -589,12 +590,20 @@ export function announceLanding(p, world) {
   );
 }
 
+export function recordFlight() {
+  const s = useGame.getState();
+  if (s.achievements.first_flight) return;
+  unlock("first_flight");
+  playTransmissions(jetpackTransmissions(s.playerName || "Pilot"), 800);
+}
+
 export function investigateFind(f) {
   const s = useGame.getState();
   if (s.finds[f.id]) return;
   useGame.setState({ finds: { ...s.finds, [f.id]: true } });
   pickupChime();
   addResources(f.reward);
+  if (/-s\d+$/.test(f.id)) unlock("first_structure");
   const line = discover(describeFind(f));
   pushLog(findLog(f, line), "SURFACE FIND");
 }

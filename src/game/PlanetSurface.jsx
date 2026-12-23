@@ -8,6 +8,7 @@ import {
   investigateFind,
   scanCreature,
   announceLanding,
+  recordFlight,
 } from "./store";
 import { SYSTEM, starPos, planetPos } from "./systemGen";
 import { SURFACE_SIZE, SURFACE_LIMIT, fbm2 } from "./terrain";
@@ -15,11 +16,19 @@ import { buildWorld } from "./worldgen";
 import { useControls } from "./useControls";
 import { mouse } from "./input";
 import { surfacePose, shipPose } from "./save";
-import { setWind, footstep, jumpSound, landThud } from "./audio";
+import { setWind, setJet, footstep, jumpSound, landThud } from "./audio";
 import Atmosphere from "./Atmosphere";
+import { Structure, Flyer } from "./Structures";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
+// jetpack
+const FUEL_SECONDS = 8; // flight time on a full tank
+const REFILL_SECONDS = 3; // time to refill, standing on the ground
+const CLIMB_V = 9;
+const CEILING = 40; // metres above the ground
+const FLY_SPEED = 24;
+const FLY_BOOST = 40; // with Shift
 const clamp = THREE.MathUtils.clamp;
 const live = {}; // where each creature is right now, so the player can find it
 
@@ -399,6 +408,7 @@ function Find({ f }) {
           </mesh>
         </group>
       )}
+      <Structure f={f} />
       {!done && (
         <mesh position={[0, 30, 0]}>
           <cylinderGeometry args={[0.5, 0.5, 60, 8, 1, true]} />
@@ -598,9 +608,13 @@ function Creature({ c, world }) {
   );
 }
 function Creatures({ world }) {
-  return world.creatures.map((c) => (
-    <Creature key={c.id} c={c} world={world} />
-  ));
+  return world.creatures.map((c) =>
+    c.plan === "flyer" ? (
+      <Flyer key={c.id} c={c} world={world} live={live} />
+    ) : (
+      <Creature key={c.id} c={c} world={world} />
+    ),
+  );
 }
 
 function ParkedShip({ world }) {
@@ -663,6 +677,10 @@ function Player({ world, planet }) {
     e: false,
     hudT: 0,
     lifting: false,
+    fuel: 1,
+    airT: 0,
+    released: false,
+    flew: false,
   });
 
   useEffect(() => {
@@ -685,6 +703,7 @@ function Player({ world, planet }) {
     announceLanding(planet, world);
     return () => {
       setWind(0);
+      setJet(0);
       camera.rotation.order = "XYZ";
       useGame.setState({ prompt: null, surf: null });
     };
@@ -692,7 +711,10 @@ function Player({ world, planet }) {
 
   useFrame((state, delta) => {
     const S = useGame.getState();
-    if (S.phase !== "playing") return;
+    if (S.phase !== "playing") {
+      setJet(0);
+      return;
+    }
     const dt = Math.min(delta, 0.05);
     const s = st.current;
     const k = keys.current;
@@ -722,8 +744,15 @@ function Player({ world, planet }) {
     const len = Math.hypot(fx, fz) || 1;
     const run = !!(k.ShiftLeft || k.ShiftRight);
     const inWater =
-      world.seaLevel !== null && world.height(s.x, s.z) < world.seaLevel;
-    const sp = (run ? 13 : 6.5) * (inWater ? 0.6 : 1);
+      !s.air &&
+      world.seaLevel !== null &&
+      world.height(s.x, s.z) < world.seaLevel;
+    const sp =
+      s.air && s.flew
+        ? run
+          ? FLY_BOOST
+          : FLY_SPEED
+        : (run ? 13 : 6.5) * (inWater ? 0.6 : 1);
     const sin = Math.sin(s.yaw);
     const cos = Math.cos(s.yaw);
     const a = 1 - Math.exp(-10 * dt);
@@ -733,10 +762,11 @@ function Player({ world, planet }) {
     const nx = s.x + s.vx * dt;
     const nz = s.z + s.vz * dt;
     const dist = Math.hypot(nx - s.x, nz - s.z);
-    if (
-      dist > 1e-4 &&
-      (world.height(nx, nz) - world.height(s.x, s.z)) / dist > 1.0
-    ) {
+    const blocked = s.air
+      ? world.height(nx, nz) + 1.75 > s.y + 0.4 // in the air: only ground above you stops you
+      : dist > 1e-4 &&
+        (world.height(nx, nz) - world.height(s.x, s.z)) / dist > 1.0;
+    if (blocked) {
       s.vx *= 0.2;
       s.vz *= 0.2;
     } else {
@@ -752,26 +782,50 @@ function Player({ world, planet }) {
     const dx0 = s.x;
     const dz0 = s.z;
     const d0 = Math.hypot(dx0, dz0);
-    if (d0 < 6 && d0 > 0.001) {
+    if (d0 < 6 && d0 > 0.001 && s.y - world.height(s.x, s.z) < 6) {
       s.x = (dx0 / d0) * 6;
       s.z = (dz0 / d0) * 6;
     }
 
     const ground = world.height(s.x, s.z) + 1.75;
+    let thrust = false;
     if (s.air) {
-      s.vy -= GRAVITY * dt;
+      s.airT += dt;
+      if (!k.Space) s.released = true;
+      // hold Space after a jump (or press it again) to fire the jetpack
+      thrust =
+        !!k.Space &&
+        (s.released || s.airT > 0.18) &&
+        s.fuel > 0 &&
+        !s.lifting &&
+        !frozen;
+      if (thrust) {
+        const climb = s.y - ground < CEILING ? CLIMB_V : 0;
+        s.vy += (climb - s.vy) * (1 - Math.exp(-4 * dt));
+        s.fuel = Math.max(0, s.fuel - dt / FUEL_SECONDS);
+        if (!s.flew) {
+          s.flew = true;
+          recordFlight();
+        }
+      } else s.vy -= GRAVITY * dt;
       s.y += s.vy * dt;
       if (s.y <= ground) {
-        landThud(-s.vy / 6);
         s.y = ground;
-        s.vy = 0;
-        s.air = false;
+        if (s.vy <= 0) {
+          landThud(-s.vy / 6);
+          s.vy = 0;
+          s.air = false;
+          s.flew = false;
+        }
       }
     } else {
+      s.fuel = Math.min(1, s.fuel + dt / REFILL_SECONDS);
       s.y += (ground - s.y) * (1 - Math.exp(-14 * dt));
       if (k.Space && !s.lifting) {
         s.vy = JUMP_V;
         s.air = true;
+        s.airT = 0;
+        s.released = false;
         jumpSound();
       }
     }
@@ -793,6 +847,7 @@ function Player({ world, planet }) {
     camera.fov += ((spd > 8 ? 78 : 72) - camera.fov) * (1 - Math.exp(-5 * dt));
     camera.updateProjectionMatrix();
     setWind(world.style.airless ? 0 : 0.5);
+    setJet(thrust ? 1 : 0);
 
     surfacePose.x = s.x;
     surfacePose.z = s.z;
@@ -803,6 +858,7 @@ function Player({ world, planet }) {
     const near = (ax, az) => Math.hypot(s.x - ax, s.z - az);
     let prompt = null;
     let action = null;
+    const low = s.y - world.height(s.x, s.z) < 4; // no using things from high up
     if (near(0, 0) < 11) {
       prompt = "E · BOARD SHIP AND LIFT OFF";
       action = () => {
@@ -812,35 +868,51 @@ function Player({ world, planet }) {
       };
     }
     let poiDist = null;
+    let poiAt = null;
     world.finds.forEach((f) => {
       if (S.finds[f.id]) return;
       const d = near(f.x, f.z);
-      if (poiDist === null || d < poiDist) poiDist = d;
+      if (poiDist === null || d < poiDist) {
+        poiDist = d;
+        poiAt = f;
+      }
       if (d < 10) {
         prompt = `E · INVESTIGATE ${f.name.toUpperCase()}`;
         action = () => investigateFind(f);
       }
     });
     let lifeDist = null;
+    let lifeAt = null;
     world.creatures.forEach((c) => {
       if (S.scanned[c.id] || !live[c.id]) return;
       const d = near(live[c.id].x, live[c.id].z);
-      if (lifeDist === null || d < lifeDist) lifeDist = d;
-      if (d < 7) {
+      if (lifeDist === null || d < lifeDist) {
+        lifeDist = d;
+        lifeAt = live[c.id];
+      }
+      if (d < (c.plan === "flyer" ? 14 : 7)) {
         prompt = "E · SCAN CREATURE";
         action = () => scanCreature(c);
       }
     });
     let nodeDist = null;
+    let nodeAt = null;
     world.nodes.forEach((n) => {
       if (S.nodes[n.id]) return;
       const d = near(n.x, n.z);
-      if (nodeDist === null || d < nodeDist) nodeDist = d;
+      if (nodeDist === null || d < nodeDist) {
+        nodeDist = d;
+        nodeAt = n;
+      }
       if (d < 4.2) {
         prompt = `E · EXTRACT ${n.kind.toUpperCase()} (+${n.amount})`;
         action = () => mineNode(n);
       }
     });
+    if (!low) {
+      prompt = null;
+      action = null;
+    }
     if (s.lifting || frozen) prompt = null;
     if (prompt !== S.prompt) useGame.setState({ prompt });
     const e = !!k.KeyE;
@@ -852,6 +924,8 @@ function Player({ world, planet }) {
       s.hudT = 0.1;
       let rel = Math.atan2(s.x, s.z) - s.yaw; // bearing back to the ship at the origin
       rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const bearing = (p) =>
+        p ? Math.atan2(s.x - p.x, s.z - p.z) - s.yaw : null;
       useGame.setState({
         surf: {
           door: Math.round(Math.hypot(s.x, s.z)),
@@ -859,10 +933,15 @@ function Player({ world, planet }) {
           label: "SHIP",
           g: GRAVITY,
           frag: null,
+          fuel: s.fuel,
+          range: 250,
+          nodeRel: bearing(nodeAt),
+          poiRel: bearing(poiAt),
+          lifeRel: bearing(lifeAt),
           node: nodeDist === null ? null : Math.round(nodeDist),
           poi: poiDist === null || poiDist > 400 ? null : Math.round(poiDist),
           life:
-            lifeDist === null || lifeDist > 80 ? null : Math.round(lifeDist),
+            lifeDist === null || lifeDist > 150 ? null : Math.round(lifeDist),
         },
       });
     }

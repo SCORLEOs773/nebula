@@ -103,7 +103,7 @@ export default function HUD() {
 
   const hint =
     mode === "surface"
-      ? `Mouse look · WASD walk · Shift run · Space jump · E interact · U systems · J journal · Esc pause`
+      ? `Mouse look · WASD walk · Shift run · Space jump${surf?.fuel != null ? " · hold Space to fly" : ""} · E interact · U systems · J journal · Esc pause`
       : mode === "interior"
         ? `Mouse look · WASD walk · Shift run · E interact · J journal · Esc pause`
         : `Mouse aim · W/S thrust · A/D strafe · Q/E roll · Shift boost · F scan · G descend / hold G at a star to jump · R salvage · U systems · J journal · Esc pause`;
@@ -253,6 +253,24 @@ export default function HUD() {
             <div style={{ fontSize: 22, letterSpacing: 2 }}>
               {surf.door} <span style={{ fontSize: 13, opacity: 0.6 }}>m</span>
             </div>
+            {surf.fuel != null && (
+              <div
+                style={{
+                  width: 140,
+                  height: 4,
+                  marginTop: 6,
+                  background: "rgba(90,209,255,0.18)",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${surf.fuel * 100}%`,
+                    height: "100%",
+                    background: surf.fuel < 0.25 ? "#ff9a5a" : "#5ad1ff",
+                  }}
+                />
+              </div>
+            )}
             {surf.frag !== null && surf.frag < 90 && (
               <div
                 style={{
@@ -267,7 +285,7 @@ export default function HUD() {
             )}
             {surf.node !== null &&
               surf.node !== undefined &&
-              surf.node < 80 && (
+              surf.node < (surf.range || 80) && (
                 <div
                   style={{
                     fontSize: 11,
@@ -276,7 +294,15 @@ export default function HUD() {
                     marginTop: 4,
                   }}
                 >
-                  ◆ RESOURCE SIGNAL · {Math.round(surf.node / 5) * 5} m
+                  <span
+                    style={{
+                      display: "inline-block",
+                      transform: `rotate(${-(surf.nodeRel ?? 0)}rad)`,
+                    }}
+                  >
+                    {surf.nodeRel == null ? "◆" : "▲"}
+                  </span>{" "}
+                  RESOURCE SIGNAL · {Math.round(surf.node / 5) * 5} m
                 </div>
               )}
             {surf.poi != null && (
@@ -288,7 +314,15 @@ export default function HUD() {
                   marginTop: 4,
                 }}
               >
-                ◆ ANOMALY SIGNAL · {Math.round(surf.poi / 5) * 5} m
+                <span
+                  style={{
+                    display: "inline-block",
+                    transform: `rotate(${-(surf.poiRel ?? 0)}rad)`,
+                  }}
+                >
+                  {surf.poiRel == null ? "◆" : "▲"}
+                </span>{" "}
+                ANOMALY SIGNAL · {Math.round(surf.poi / 5) * 5} m
               </div>
             )}
             {surf.life != null && (
@@ -300,7 +334,15 @@ export default function HUD() {
                   marginTop: 4,
                 }}
               >
-                ◆ LIFE SIGN · {Math.round(surf.life / 5) * 5} m
+                <span
+                  style={{
+                    display: "inline-block",
+                    transform: `rotate(${-(surf.lifeRel ?? 0)}rad)`,
+                  }}
+                >
+                  {surf.lifeRel == null ? "◆" : "▲"}
+                </span>{" "}
+                LIFE SIGN · {Math.round(surf.life / 5) * 5} m
               </div>
             )}
           </div>

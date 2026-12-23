@@ -2,6 +2,7 @@
 // The odds below were measured by generating 6,000 systems (23,000 planets, 12,000 stars),
 // so "1 in 40" really means about one in forty.
 import { SYSTEM, PLANET_TYPES } from "./systemGen";
+import { STRUCTURES } from "./structureData";
 
 export const TIER_LABEL = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"];
 export const TIER_COLOR = [
@@ -121,7 +122,19 @@ const STRUCTURE = {
 };
 // Surface finds and creatures are set by design
 const FIND = { wreck: 0.12, ruins: 0.08, monolith: 0.04 };
-const PLAN = { grazer: 0.4, skitter: 0.35, floater: 0.17, giant: 0.08 };
+// structures: the share of landable worlds that belong to each family
+const LANDABLE = Object.values(STRUCTURES).flatMap((s) => s.types);
+const share = (types) => types.reduce((n, t) => n + (PLANET_TYPE[t] || 0), 0);
+Object.entries(STRUCTURES).forEach(([k, s]) => {
+  FIND[k] = share(s.types) / share(LANDABLE);
+});
+const PLAN = {
+  grazer: 0.4,
+  skitter: 0.35,
+  floater: 0.17,
+  giant: 0.08,
+  flyer: 0.12,
+};
 const GLOW = 0.15;
 
 // ---------------- the collection: every kind there is to find ----------------
@@ -168,11 +181,15 @@ const STRUCT_NAME = {
   ruins: "Ancient ruins",
   monolith: "Monolith",
 };
+Object.entries(STRUCTURES).forEach(([k, s]) => {
+  STRUCT_NAME[k] = s.name;
+});
 const PLAN_NAME = {
   grazer: "Grazer",
   skitter: "Skitter",
   floater: "Floater",
   giant: "Giant",
+  flyer: "Flyer",
 };
 
 function slotList(cat, entries) {
@@ -363,7 +380,7 @@ export function describeCreature(c) {
   const p = PLAN[c.plan] * (c.glow ? GLOW : 1 - GLOW);
   return entry(
     "life",
-    c.id,
+    c.sp || c.id,
     c.plan,
     c.species,
     `${c.glow ? "Luminous " : ""}${PLAN_NAME[c.plan].toLowerCase()} · ${c.planetName}`,

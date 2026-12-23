@@ -1,5 +1,10 @@
 // Milestones. Text lives here so it is easy to edit. Add more any time.
 export const ACHIEVEMENTS = {
+  first_flight: { title: "LIFT", text: "You flew with the jetpack." },
+  first_structure: {
+    title: "BUILDERS",
+    text: "You found something that was made.",
+  },
   first_scan: { title: "FIRST LIGHT", text: "You scanned your first world." },
   boost: { title: "BURN", text: "You pushed the engines to full boost." },
   signal_found: {

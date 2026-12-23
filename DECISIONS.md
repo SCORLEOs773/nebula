@@ -44,8 +44,8 @@
 - Switching mode always reloads the page (Save & Exit already does), so one page session only ever holds one mode.
 - SYSTEM in systemGen.js is a shared mutable object. universe.js enterSystem(seed) overwrites its contents, so every file that reads SYSTEM at runtime keeps working. Code that cached a planet at load (Ship ANCHOR, Derelicts HOST, HUD ANCHOR) stays pointing at Vesper and is only used in story mode.
 - DRIFT systems come from seeds: one universeSeed per save, home system = mix(universeSeed, 1), neighbours = mix(seed, 101+i). Slot 0 of every system's neighbours is the system you came from. Planet ids are unique per system (seed-p0...), so scanned/mined records never collide.
-- Jumping: fly within 1500 m of a nearby star and press G. jumpTo() fades out, swaps the system, and hands Ship.jsx an arrival pose through store.arrival. Jumps are free for now (a cost can be added in jumpTo).
-- Planet landing, the Derelicts and all story scenes are story-only until DRIFT gets a generic surface.
+- Jumping: aim at another star and hold G (details below); you do not need to be near it. jumpTo() fades out, swaps the system, and hands Ship.jsx an arrival pose through store.arrival. Jumps are free for now (a cost can be added in jumpTo).
+- The Derelicts and all story scenes are story-only. DRIFT has its own landing and surface (see DRIFT landing below).
 - Scale is display-only: units.js turns world units into AU, km and multiples of c (1 unit = 150,000 km). The 3D scene did not change. Real planet radii are quoted in scan logs through planetRadiusKm(), because the drawn planets are exaggerated.
 - Other stars are light years away. They sit on the sky shell (they never get closer) with a distance in ly. Aim and hold G for 6 s to spool the jump. Jumps are blocked within JUMP_CLEARANCE (1200 units) of the local star.
 - Hazards.jsx watches the ship against hazardBodies() (stars now; companions, black holes and neutron stars later). Hull is stored as whole percent, hazardMath.js holds the numbers, the toggle is settings.hazards. At 0% the ship does an emergency retreat to the arrival point and loses 30% of its resources.
@@ -55,7 +55,8 @@
 - Landmarks (SYSTEM.structures) are scan targets (SYSTEM.scanTargets) that ride on a host star or planet through planetPos(). Anomalies orbit the primary on their own.
 - Hazards use every star's hazardRadius and power. safeArrival() moves a jump or retreat arrival point if a star, planet or landmark is in the way.
 - Planet kinds: 7 original plus 20 in planetTypes.js. `structure` and `anomaly` are stand-in types so the HUD can label them.
-- DRIFT landing: any non-giant planet within 450 units of its surface can be landed on once scanned (store.landId says which). PlanetSurface.jsx builds the world from the planet's seed with worldgen.js. The story keeps its own Surface.jsx.
+- Surface travel uses a jetpack (DRIFT only), not a rover: it works on rough terrain and needs no vehicle physics or saving. Fuel is not saved; tuning numbers are at the top of PlanetSurface.jsx.
+- DRIFT landing: any non-giant planet within 450 units of its surface can be landed on once scanned by pressing G (store.landId says which). PlanetSurface.jsx builds the world from the planet's seed with worldgen.js. The story keeps its own Surface.jsx.
 - The Cosmopedia stores one entry per discovery in store.cosmo.items. Rarity comes from odds measured by generating 6,000 systems (numbers in cosmopedia.js); an entry's odds multiply every notable trait it has (ringed, 50 moons, orbits a black hole...). Systems are discovered by arriving, everything else by scanning or investigating. Creatures and surface finds are discovered on the ground.
 - Stars are scan targets (type "star") so they can be scanned like planets.
 - Climate zones in universe.js follow each host's orbit range, so most systems have hot, temperate and cold worlds.

@@ -1,6 +1,7 @@
 // Builds a landable world from a planet's seed: terrain, colours, resources, plants, finds, creatures.
 // Nothing here draws anything. PlanetSurface.jsx does that.
 import { fbm2 } from "./terrain";
+import { populate } from "./structureData";
 import { mulberry32 } from "./rng";
 import { PLANET_TYPES, surfaceGravity } from "./systemGen";
 
@@ -289,6 +290,8 @@ export function buildWorld(p) {
       seed: p.seed * 31 + i,
     });
   }
+
+  populate(p, finds, creatures, spot, rand);
 
   return {
     planet: p,

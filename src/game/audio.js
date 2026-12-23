@@ -435,6 +435,28 @@ export function achievementChime() {
 
 // ---------- Surface ----------
 let wind = null;
+let jet = null;
+
+export function setJet(level) {
+  if (!ctx) return;
+  if (!jet) {
+    if (level <= 0) return;
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(sfx);
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBrown;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 900;
+    src.connect(lp);
+    lp.connect(out);
+    src.start();
+    jet = { out };
+  }
+  jet.out.gain.setTargetAtTime(level * 0.3, ctx.currentTime, 0.08);
+}
 
 function buildWind() {
   const out = ctx.createGain();

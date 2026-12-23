@@ -39,6 +39,8 @@ React + Vite + React Three Fiber + Zustand. Hosting plan: Cloudflare Pages. Ever
 - Story: `Surface.jsx`, `terrain.js` (heightfield, sites, nodes), `Interior.jsx` (the structure, the Undercroft), `echo.js`.
 - DRIFT: `PlanetSurface.jsx` (scene and player) built from `worldgen.js` (terrain per planet type, nodes, plants, finds, creatures). Gas and ice giants are not landable.
 
+- `game/structureData.js` (structure families, herds, flyers) and `game/Structures.jsx` (their shapes).
+
 ### Cosmopedia (DRIFT)
 
 - `game/cosmopedia.js`: rarity tiers and MEASURED odds (from 6,000 generated systems), describe\* functions, collection lists. If generator odds change, re-measure and update the tables.
