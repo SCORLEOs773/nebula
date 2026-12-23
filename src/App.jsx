@@ -11,7 +11,8 @@ import Menu from "./ui/Menu";
 import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
-import Profile from "./ui/Profile";
+import Dock from "./ui/Dock";
+import DataDeck from "./ui/DataDeck";
 import { useGame, playTransmissions, discoverSystem } from "./game/store";
 import { introTransmissions, driftIntroTransmissions } from "./game/lore";
 import { setupInput } from "./game/input";
@@ -21,13 +22,14 @@ import Interior from "./game/Interior";
 import Derelicts from "./game/Derelicts";
 import Hazards from "./game/Hazards";
 import Settings from "./ui/Settings";
-import Cosmopedia from "./ui/Cosmopedia";
-import ShipSystems from "./ui/ShipSystems";
 
 export default function App() {
   const phase = useGame((s) => s.phase);
   const mode = useGame((s) => s.mode);
   const gameMode = useGame((s) => s.gameMode);
+  const panelOpen = useGame(
+    (s) => s.showJournal || s.showCosmo || s.showUpgrades,
+  );
 
   // Mouse input + audio unlock (browsers require a click or key first)
   useEffect(() => {
@@ -106,6 +108,7 @@ export default function App() {
   return (
     <>
       <Canvas
+        frameloop={panelOpen ? "never" : "always"}
         camera={{ fov: 70, near: 0.5, far: 30000, position: [0, 153, 2610] }}
       >
         <World />
@@ -124,11 +127,10 @@ export default function App() {
       <Transmissions />
       <ScanLog />
       <Toast />
-      <Profile />
-      <ShipSystems />
+      <Dock />
+      <DataDeck />
       <Menu />
       <Settings />
-      <Cosmopedia />
     </>
   );
 }

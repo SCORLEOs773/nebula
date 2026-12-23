@@ -23,7 +23,9 @@ export function setupInput() {
     const locked = !!document.pointerLockElement;
     useGame.setState({ mouseCaptured: locked });
     // Losing the mouse (Esc) while playing = pause
-    if (!locked && useGame.getState().phase === "playing") {
+    const s = useGame.getState();
+    const panel = s.showJournal || s.showCosmo || s.showUpgrades;
+    if (!locked && !panel && s.phase === "playing") {
       useGame.getState().setPhase("menu");
     }
   };

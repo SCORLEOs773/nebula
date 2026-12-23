@@ -668,7 +668,7 @@ export default function HUD() {
         <div
           style={{
             position: "absolute",
-            top: 20,
+            top: 76,
             right: 24,
             width: 260,
             padding: "12px 16px",
@@ -706,7 +706,7 @@ export default function HUD() {
         <div
           style={{
             position: "absolute",
-            top: 20,
+            top: 76,
             right: 24,
             width: 260,
             padding: "12px 16px",
