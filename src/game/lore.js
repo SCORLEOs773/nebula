@@ -1171,6 +1171,25 @@ export function shipHailTransmissions(name = "Pilot") {
   ];
 }
 
+export function raiderTransmissions(name = "Pilot") {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Weapons signature, ${name}. Left click to fire, right click for a missile, or run.`,
+      duration: 6500,
+    },
+  ];
+}
+export function raiderDownTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Raider down. I am taking what is left of it aboard.",
+      duration: 5500,
+    },
+  ];
+}
+
 export function cosmoTransmissions(e) {
   return [
     {

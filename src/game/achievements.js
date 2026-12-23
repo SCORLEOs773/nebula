@@ -9,6 +9,10 @@ export const ACHIEVEMENTS = {
     title: "OTHER LIGHTS",
     text: "You passed close to another ship.",
   },
+  first_victory: {
+    title: "STILL HERE",
+    text: "You survived your first raider.",
+  },
   first_scan: { title: "FIRST LIGHT", text: "You scanned your first world." },
   boost: { title: "BURN", text: "You pushed the engines to full boost." },
   signal_found: {

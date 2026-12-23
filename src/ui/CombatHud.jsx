@@ -1,0 +1,56 @@
+import { useGame } from "../game/store";
+
+export default function CombatHud() {
+  const fight = useGame((s) => s.fight);
+  const show = useGame(
+    (s) =>
+      s.phase === "playing" &&
+      s.mode === "flight" &&
+      !s.showJournal &&
+      !s.showCosmo &&
+      !s.showUpgrades,
+  );
+  if (!show || !fight) return null;
+  const red = "#ff6a6a";
+  const ring = fight.lock ? red : "rgba(159,227,255,0.7)";
+
+  return (
+    <div style={{ position: "fixed", inset: 0, pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: "44.6%",
+          width: 26,
+          height: 26,
+          margin: -13,
+          border: `1px solid ${ring}`,
+          borderRadius: "50%",
+        }}
+      />
+      {fight.count > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "16%",
+            transform: "translateX(-50%)",
+            textAlign: "center",
+            color: red,
+            letterSpacing: 2,
+          }}
+        >
+          <div style={{ fontSize: 22, transform: `rotate(${fight.angle}rad)` }}>
+            ▲
+          </div>
+          <div style={{ fontSize: 13 }}>
+            Hostile {fight.dist} m{fight.lock ? ", locked" : ""}
+          </div>
+          <div style={{ fontSize: 12, marginTop: 4, color: "#cfe8ff" }}>
+            Left click lasers · Right click missile ({fight.missiles})
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

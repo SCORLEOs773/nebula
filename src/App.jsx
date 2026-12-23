@@ -12,6 +12,7 @@ import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Dock from "./ui/Dock";
+import CombatHud from "./ui/CombatHud";
 import DataDeck from "./ui/DataDeck";
 import { useGame, playTransmissions, discoverSystem } from "./game/store";
 import { introTransmissions, driftIntroTransmissions } from "./game/lore";
@@ -128,6 +129,7 @@ export default function App() {
       <ScanLog />
       <Toast />
       <Dock />
+      <CombatHud />
       <DataDeck />
       <Menu />
       <Settings />

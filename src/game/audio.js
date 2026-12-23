@@ -457,6 +457,20 @@ export function setCharge(level) {
   charge.osc.frequency.setTargetAtTime(70 + level * 420, ctx.currentTime, 0.08);
 }
 
+export function laserSound() {
+  blip(900, 0.12, { type: "square", gain: 0.035, slideTo: 250 });
+}
+export function missileSound() {
+  burst(0.5, 600, 0.8, 0.14);
+}
+export function boomSound() {
+  burst(0.7, 120, 0.7, 0.35);
+  blip(55, 0.6, { gain: 0.2, slideTo: 30 });
+}
+export function hitSound() {
+  burst(0.15, 300, 1, 0.2);
+}
+
 let wind = null;
 let jet = null;
 

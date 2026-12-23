@@ -134,6 +134,12 @@ export default function Settings() {
         >
           <Toggle on={st.hazards} onChange={(v) => setSetting("hazards", v)} />
         </Row>
+        <Row title="HOSTILE SHIPS" hint="Rare raiders in DRIFT">
+          <Toggle
+            on={st.hostiles}
+            onChange={(v) => setSetting("hostiles", v)}
+          />
+        </Row>
         <Row title="MOUSE SENSITIVITY" hint="Flight controls">
           <Slider
             value={st.mouseSens}
