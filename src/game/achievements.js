@@ -13,6 +13,14 @@ export const ACHIEVEMENTS = {
     title: "STILL HERE",
     text: "You survived your first raider.",
   },
+  first_artifact: {
+    title: "KEEPSAKE",
+    text: "You recovered your first artifact.",
+  },
+  legend_artifact: {
+    title: "PRICELESS",
+    text: "You recovered a legendary artifact.",
+  },
   first_scan: { title: "FIRST LIGHT", text: "You scanned your first world." },
   boost: { title: "BURN", text: "You pushed the engines to full boost." },
   signal_found: {

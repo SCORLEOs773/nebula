@@ -19,6 +19,7 @@ import { surfacePose, shipPose } from "./save";
 import { setWind, setJet, footstep, jumpSound, landThud } from "./audio";
 import Atmosphere from "./Atmosphere";
 import { Structure, Flyer } from "./Structures";
+import { SurfaceArtifact } from "./Artifacts";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
@@ -982,6 +983,7 @@ export default function PlanetSurface() {
       <Nodes world={world} />
       <Creatures world={world} />
       <ParkedShip world={world} />
+      <SurfaceArtifact world={world} />
       <Player world={world} planet={planet} />
     </>
   );

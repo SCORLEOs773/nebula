@@ -7,10 +7,11 @@ import { formatSpeed, formatDistance } from "../game/units";
 import { toggleBlip } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
 import "./deck.css";
+import { ArtifactGrid } from "../game/Artifacts";
 
 const FLAGS = ["showJournal", "showCosmo", "showUpgrades"];
 const CLOSED = { showJournal: false, showCosmo: false, showUpgrades: false };
-const CATS = ["systems", "stars", "planets", "anomalies", "life"];
+const CATS = ["systems", "stars", "planets", "anomalies", "life", "artifacts"];
 
 export const openPanel = (flag) => {
   toggleBlip();
@@ -46,7 +47,11 @@ function Cosmos() {
     .filter((e) => e.cat === cat)
     .sort((a, b) => b.tier - a.tier || b.at - a.at);
   const found = new Set(mine.flatMap((e) => e.slots));
-  const slots = COLLECTION[cat];
+  const slots = COLLECTION[cat] || [];
+  {
+    slots.length > 0 &&
+      `${slots.filter((s) => found.has(s.key)).length} of ${slots.length} kinds found`;
+  }
   return (
     <>
       <div
@@ -66,6 +71,7 @@ function Cosmos() {
         {slots.filter((s) => found.has(s.key)).length} of {slots.length} kinds
         found
       </div>
+      {cat === "artifacts" && <ArtifactGrid />}
       <div className="grid">
         {slots.map((s) => (
           <div

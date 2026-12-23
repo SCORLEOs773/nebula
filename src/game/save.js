@@ -130,6 +130,8 @@ export function saveGame() {
         upgrades: s.upgrades,
         nodes: s.nodes,
         salvaged: s.salvaged,
+        artifacts: s.artifacts || {},
+        credits: s.credits || 0,
         surface: {
           x: surfacePose.x,
           z: surfacePose.z,
@@ -210,6 +212,8 @@ export function loadGame() {
     upgrades: d.upgrades || { engine: 0, scanner: 0, jump: false },
     nodes: d.nodes || {},
     salvaged: d.salvaged || {},
+    artifacts: d.artifacts || {},
+    credits: d.credits || 0,
     salvage: null,
     showUpgrades: false,
     decisionOpen: false,
