@@ -1459,6 +1459,13 @@ export function wardenTransmissions() {
   ];
 }
 
+export const TITLE = {
+  kicker: "PROJECT",
+  name: "NEBULA",
+  byline: "Thirty-one systems have gone silent. Go and listen.",
+  copyright: "© 2026 · All rights reserved",
+};
+
 export function cosmoTransmissions(e) {
   return [
     {

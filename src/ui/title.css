@@ -1,0 +1,15 @@
+.title{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;padding:0 8vw;background:linear-gradient(90deg,rgba(0,0,12,.9),rgba(0,0,12,.35) 55%,rgba(0,0,12,0) 75%)}
+.title>div:first-child{margin-top:auto}
+.title>.foot{margin-bottom:auto}
+.kicker{font-size:clamp(14px,2vw,22px);letter-spacing:1.1em;color:#9fe3ff}
+.logo{margin:0;font-size:clamp(54px,11vw,140px);font-weight:200;letter-spacing:.16em;line-height:1.05;background:linear-gradient(100deg,#e8f6ff 20%,#5ad1ff 40%,#c8a8ff 50%,#fff 60%,#e8f6ff 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(90,209,255,.55));animation:shine 9s linear infinite}
+.byline{margin:6px 0 34px;padding-top:12px;border-top:1px solid rgba(90,209,255,.4);font-size:14px;letter-spacing:.3em;opacity:.75}
+.title .btn{letter-spacing:3px;padding:12px 24px}
+.title .play{font-size:22px;letter-spacing:.5em;padding:18px 64px;animation:pulse 2.6s ease-in-out infinite}
+.journey{width:300px;text-align:left;line-height:1.6;transition:transform .2s}
+.journey:hover{transform:translateY(-4px)}
+.slot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.foot{margin-top:30px;font-size:12px;opacity:.5;line-height:2}
+@keyframes shine{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes pulse{50%{box-shadow:0 0 34px rgba(90,209,255,.75)}}
+@media (prefers-reduced-motion:reduce){.logo,.title .play{animation:none}}

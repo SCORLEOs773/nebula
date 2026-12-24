@@ -10,34 +10,15 @@ import {
   homeSeed,
   arrivalPose,
 } from "../game/universe";
-import { GAME_MODES } from "../game/lore";
-
-const btn = {
-  background: "transparent",
-  color: "#cfe8ff",
-  border: "1px solid rgba(90,209,255,0.7)",
-  padding: "12px 28px",
-  fontSize: 14,
-  letterSpacing: 5,
-  cursor: "pointer",
-  boxShadow: "0 0 20px rgba(90,209,255,0.25)",
-};
-const quiet = {
-  ...btn,
-  borderColor: "rgba(90,209,255,0.3)",
-  boxShadow: "none",
-  fontSize: 12,
-  padding: "12px 20px",
-};
-const hoverOn = (e) => {
-  uiHover();
-  e.currentTarget.style.background = "rgba(90,209,255,0.15)";
-};
-const hoverOff = (e) => (e.currentTarget.style.background = "transparent");
+import { GAME_MODES, TITLE } from "../game/lore";
+import { startTitleMusic } from "../game/titleMusic";
+import "./deck.css";
+import "./title.css";
 
 const MODE_IDS = ["story", "adventure"];
 
 export default function TitleScreen({ visible, fade }) {
+  const [started, setStarted] = useState(false); // false = only the Play button
   const [mode, setMode] = useState(null); // null = choose a journey
   const [slots, setSlots] = useState(() => listSlots());
   const [naming, setNaming] = useState(null); // slot number being started
@@ -50,6 +31,11 @@ export default function TitleScreen({ visible, fade }) {
       setConfirm(null);
     }
   }, [visible]);
+
+  // music begins on Play (browsers need a click first) and stops when the game starts
+  useEffect(() => {
+    if (started && visible) return startTitleMusic();
+  }, [started, visible]);
 
   const begin = () => {
     initAudio();
@@ -111,63 +97,44 @@ export default function TitleScreen({ visible, fade }) {
     setConfirm(null);
   };
 
-  const small = { fontSize: 11, letterSpacing: 3, opacity: 0.55 };
+  const hover = { onMouseEnter: uiHover };
+  const small = { fontSize: 11, letterSpacing: 3, opacity: 0.6 };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "flex-start",
-        padding: "0 8vw",
-        background:
-          "linear-gradient(90deg, rgba(0,0,10,0.85) 0%, rgba(0,0,10,0) 65%)",
-        ...fade,
-        transition: "opacity 1s ease",
-      }}
-    >
-      <div style={{ fontSize: 13, letterSpacing: 8, opacity: 0.6 }}>
-        {mode ? GAME_MODES[mode].name : "CHOOSE YOUR JOURNEY"}
-      </div>
-      <h1
-        style={{
-          margin: "8px 0 36px",
-          fontSize: "clamp(56px, 10vw, 120px)",
-          fontWeight: 200,
-          letterSpacing: 18,
-          textShadow: "0 0 40px rgba(90,209,255,0.6)",
-        }}
-      >
-        NEBULA
-      </h1>
+    <div className="title" style={{ ...fade, transition: "opacity 1s ease" }}>
+      <div className="kicker">{TITLE.kicker}</div>
+      <h1 className="logo">{TITLE.name}</h1>
+      <div className="byline">{TITLE.byline}</div>
 
-      {/* Step 1: pick a journey */}
-      {!mode && (
+      {!started && (
+        <button
+          className="btn play"
+          autoFocus
+          {...hover}
+          onClick={() => {
+            initAudio();
+            uiClick();
+            setStarted(true);
+          }}
+        >
+          PLAY
+        </button>
+      )}
+
+      {started && !mode && (
         <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
           {MODE_IDS.map((m) => (
             <button
               key={m}
+              className="btn journey"
+              {...hover}
               onClick={() => pickMode(m)}
-              onMouseEnter={hoverOn}
-              onMouseLeave={hoverOff}
-              style={{
-                ...btn,
-                width: 290,
-                textAlign: "left",
-                padding: "18px 22px",
-                letterSpacing: 2,
-              }}
             >
-              <div style={{ fontSize: 10, letterSpacing: 5, opacity: 0.55 }}>
-                {GAME_MODES[m].tag}
-              </div>
-              <div style={{ fontSize: 20, letterSpacing: 6, margin: "8px 0" }}>
+              <div style={small}>{GAME_MODES[m].tag}</div>
+              <div style={{ fontSize: 22, letterSpacing: 6, margin: "8px 0" }}>
                 {GAME_MODES[m].name}
               </div>
-              <div style={{ fontSize: 12, opacity: 0.65, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, opacity: 0.7, letterSpacing: 1 }}>
                 {GAME_MODES[m].blurb}
               </div>
             </button>
@@ -175,33 +142,23 @@ export default function TitleScreen({ visible, fade }) {
         </div>
       )}
 
-      {/* Step 2: pick a slot */}
       {mode && naming === null && (
         <div>
-          <div style={{ ...small, marginBottom: 16 }}>
-            {GAME_MODES[mode].blurb.toUpperCase()}
+          <div style={{ ...small, marginBottom: 14 }}>
+            {GAME_MODES[mode].name}
           </div>
           {slots[mode].map((s, i) => {
             const n = i + 1;
-            const key = `${mode}-${n}`;
+            const armed = confirm === `${mode}-${n}`;
             return (
-              <div
-                key={n}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  marginBottom: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ width: 330 }}>
+              <div key={n} className="slot">
+                <div className="card" style={{ width: 320, margin: 0 }}>
                   <div style={small}>SLOT {n}</div>
-                  <div style={{ fontSize: 17, letterSpacing: 4, marginTop: 3 }}>
+                  <div style={{ fontSize: 17, letterSpacing: 3 }}>
                     {s ? s.playerName.toUpperCase() : "EMPTY"}
                   </div>
                   {s && (
-                    <div style={{ ...small, marginTop: 3 }}>
+                    <div className="dim">
                       {s.detail} · ★ {s.stars} · {s.mins} MIN
                     </div>
                   )}
@@ -209,38 +166,34 @@ export default function TitleScreen({ visible, fade }) {
                 {s ? (
                   <>
                     <button
+                      className="btn"
+                      {...hover}
                       onClick={() => doContinue(n)}
-                      onMouseEnter={hoverOn}
-                      onMouseLeave={hoverOff}
-                      style={btn}
                     >
                       CONTINUE
                     </button>
                     <button
+                      className="btn"
+                      {...hover}
                       onClick={() => doErase(n)}
-                      onMouseEnter={hoverOn}
-                      onMouseLeave={hoverOff}
-                      style={{
-                        ...quiet,
-                        borderColor:
-                          confirm === key ? "#ff6a5a" : "rgba(90,209,255,0.3)",
-                        color: confirm === key ? "#ff9a8a" : "#cfe8ff",
-                      }}
+                      style={
+                        armed
+                          ? { borderColor: "#ff6a5a", color: "#ff9a8a" }
+                          : null
+                      }
                     >
-                      {confirm === key ? "CONFIRM · ERASES SLOT" : "ERASE"}
+                      {armed ? "CONFIRM · ERASES SLOT" : "ERASE"}
                     </button>
                   </>
                 ) : (
                   <button
+                    className="btn"
+                    {...hover}
                     onClick={() => {
                       uiClick();
-                      initAudio();
                       setName("");
                       setNaming(n);
                     }}
-                    onMouseEnter={hoverOn}
-                    onMouseLeave={hoverOff}
-                    style={btn}
                   >
                     BEGIN
                   </button>
@@ -248,28 +201,15 @@ export default function TitleScreen({ visible, fade }) {
               </div>
             );
           })}
-          <button
-            onClick={back}
-            onMouseEnter={hoverOn}
-            onMouseLeave={hoverOff}
-            style={{ ...quiet, marginTop: 10 }}
-          >
+          <button className="btn" {...hover} onClick={back}>
             BACK
           </button>
         </div>
       )}
 
-      {/* Step 3: name the pilot */}
       {mode && naming !== null && (
         <div>
-          <div
-            style={{
-              fontSize: 12,
-              letterSpacing: 6,
-              opacity: 0.7,
-              marginBottom: 14,
-            }}
-          >
+          <div style={{ ...small, marginBottom: 14 }}>
             IDENTIFY YOURSELF, PILOT
           </div>
           <input
@@ -279,62 +219,44 @@ export default function TitleScreen({ visible, fade }) {
             placeholder="Callsign"
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && startNew()}
+            className="btn"
             style={{
               display: "block",
               width: 300,
-              marginBottom: 18,
-              padding: "12px 14px",
-              background: "rgba(0,4,14,0.7)",
-              border: "1px solid rgba(90,209,255,0.5)",
-              color: "#cfe8ff",
+              marginBottom: 16,
               fontSize: 18,
-              letterSpacing: 4,
-              outline: "none",
+              cursor: "text",
             }}
           />
-          <div style={{ display: "flex", gap: 14 }}>
+          <div style={{ display: "flex", gap: 12 }}>
             <button
+              className="btn"
+              {...hover}
               onClick={startNew}
-              onMouseEnter={hoverOn}
-              onMouseLeave={hoverOff}
-              style={{ ...btn, opacity: name.trim() ? 1 : 0.4 }}
+              disabled={!name.trim()}
             >
               CONFIRM
             </button>
-            <button
-              onClick={back}
-              onMouseEnter={hoverOn}
-              onMouseLeave={hoverOff}
-              style={quiet}
-            >
+            <button className="btn" {...hover} onClick={back}>
               BACK
             </button>
           </div>
         </div>
       )}
 
-      <button
-        onClick={() => {
-          uiClick();
-          useGame.setState({ showSettings: true });
-        }}
-        onMouseEnter={hoverOn}
-        onMouseLeave={hoverOff}
-        style={{ ...quiet, marginTop: 26 }}
-      >
-        SETTINGS
-      </button>
-
-      <div
-        style={{
-          marginTop: 36,
-          fontSize: 12,
-          opacity: 0.5,
-          lineHeight: 1.9,
-          letterSpacing: 1,
-        }}
-      >
-        🎧 Headphones recommended · Progress saves automatically
+      <div className="foot">
+        <button
+          className="btn"
+          {...hover}
+          onClick={() => {
+            uiClick();
+            useGame.setState({ showSettings: true });
+          }}
+        >
+          SETTINGS
+        </button>
+        <div>Headphones recommended · Progress saves automatically</div>
+        <div>{TITLE.copyright}</div>
       </div>
     </div>
   );
