@@ -39,17 +39,32 @@ React + Vite + React Three Fiber + Zustand. Hosting plan: Cloudflare Pages. Ever
 - Story: `Surface.jsx`, `terrain.js` (heightfield, sites, nodes), `Interior.jsx` (the structure, the Undercroft), `echo.js`.
 - DRIFT: `PlanetSurface.jsx` (scene and player) built from `worldgen.js` (terrain per planet type, nodes, plants, finds, creatures). Gas and ice giants are not landable.
 
-- `game/structureData.js` (structure families, herds, flyers) and `game/Structures.jsx` (their shapes).
-
 ### Cosmopedia (DRIFT)
 
 - `game/cosmopedia.js`: rarity tiers and MEASURED odds (from 6,000 generated systems), describe\* functions, collection lists. If generator odds change, re-measure and update the tables.
-- `ui/Cosmopedia.jsx`: the screen (C key). Data lives in `store.cosmo.items`.
+- Screen: the Cosmopedia tab inside `ui/DataDeck.jsx` (C key). Data lives in `store.cosmo.items`.
 
 ### Other
 
 - `game/audio.js` (all sound, Web Audio, no assets), `input.js` (pointer lock), `useControls.js` (keys), `rng.js` (seeded random).
-- `ui/`: HUD, Menu (pause), TitleScreen (mode and slot picker), Settings, Cosmopedia, ShipSystems, ScanLog (journal), Transmissions, Toast, Profile.
+- `ui/`: HUD, Menu (pause), TitleScreen (mode and slot picker), Settings, DataDeck (the clickable window), Dock (resources, buttons, pilot card), deck.css, CombatHud, Contracts, ScanLog (scan card only), Transmissions, Toast.
+
+## DRIFT features (files in `game/` unless noted)
+
+- `structureData.js` (structure families, herds, flyers), `Structures.jsx` (their shapes).
+- `ShipFx.jsx`: jump charge field and wingtip thrusters, inside the ship group.
+- `Traffic.jsx`: other ships. `Combat.jsx` (raiders, weapons, tuning numbers at top), `CombatFx.jsx`, `ui/CombatHud.jsx`.
+- `Artifacts.jsx`: planet and space artifacts and the collection grid. Artifact names and stories are in lore.js.
+- `Station.jsx`: stations and the shop. `ui/Contracts.jsx`: contracts, tracker and list.
+- `voice.js`: spoken callouts (lines in `VOICE` in lore.js). `Wardens.jsx`: ground enemies and their HUD.
+
+## Screen panels
+
+Flags `showJournal`, `showCosmo`, `showUpgrades`, `showStation`, `showContracts`. Only one is open at a time (DataDeck.jsx). A new panel must be added to DataDeck (FLAGS, CLOSED, tabs), input.js (so freeing the mouse does not pause) and App.jsx (`panelOpen`, which stops the frame loop).
+
+## Saved values added
+
+`artifacts`, `credits`, `gear {hull, shield, jet}`, `contracts`, `kills`.
 
 ## Conventions
 

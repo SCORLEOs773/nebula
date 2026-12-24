@@ -1,74 +1,26 @@
-\*\*
+# Roadmap
 
-1.  Phase 1 — The foundation
-    Must have
+## Phase 1: Foundation (done)
 
-- Main menu and immersive interface.
+Menu and interface, spaceship, flight, star system generation, landing and exploration, save/load.
 
-- Player spaceship and cockpit.
+## Phase 2: Gameplay (largely built)
 
-- Space flight and navigation.
+- Done: planet environments, resources and scanning, ship upgrades, creatures and hazards, combat, contracts.
+- Open: crafting, a fuller inventory.
 
-- Star system generation.
+## Phase 3: Narrative (in progress)
 
-- Planetary landing and exploration.
+- Done: Chapters One and Two, meaningful decisions.
+- Open: Chapter Three, ancient civilization, factions, multiple endings.
 
-- Save/load system.
+## Phase 4: Living universe (started)
 
-3.  Phase 2 — The gameplay
+- Done: procedural discoveries, other ships, raiders, trading, artifacts, additional star systems.
+- Open: random events, wormholes, caves, moon landings, hidden locations.
 
-- Planet environments.
+## Phase 5: Polish (started)
 
-- Resource collection and scanning.
-
-- Ship upgrades.
-
-- Inventory and crafting.
-
-- Alien creatures and hazards.
-
-- Mission and quest systems.
-
-5.  Phase 3 — The narrative
-
-- Main storyline.
-
-- Ancient alien civilization.
-
-- Handcrafted mysteries.
-
-- NPC factions.
-
-- Dialogue and meaningful decisions.
-
-- Multiple story outcomes.
-
-7.  Phase 4 — The living universe
-
-- Dynamic universe events.
-
-- Procedural discoveries.
-
-- Random encounters.
-
-- Trading and economy.
-
-- Additional star systems.
-
-- Hidden locations and secrets.
-
-9.  Phase 5 — The polish
-
-- Sound design and soundtrack.
-
-- Cinematic sequences.
-
-- Particle effects and animations.
-
-- Performance optimisation.
-
-- UI and accessibility.
-
-- Extensive playtesting and balancing.
-
-\*\*
+- Done: clickable panels, combat effects, ship voice.
+- Open: rest of the screen redesign, music, cinematics, performance, accessibility, playtesting and balancing.
+- Done: published on Cloudflare Workers. Open: cloud saves.

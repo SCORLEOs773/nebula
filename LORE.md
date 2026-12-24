@@ -48,6 +48,15 @@ Tone: lonely, quiet, uneasy. Restraint over spectacle. The universe is not empty
 - The farewell: "Say goodbye" (the Voice: "I will remember how you sound") or "Leave without a word" (the Voice: "I heard you leave. That is also a way of saying it"). Stored as `farewell`: 'goodbye' | 'wordless'.
 - The stair then draws a chart: thirty-one dark points and one that is not. That one is the jump destination, "the thirty-second system": the one that has not yet gone silent. Control: "this time I will be listening" (goodbye) or "I think Varga would have approved" (wordless).
 
+## DRIFT (separate from the story canon above)
+
+- Other vessels cross some systems. They do not answer hails; they dip their lights.
+- Raiders attack rarely. Who they are is open.
+- Structures: frozen domes, buried colonnades, overgrown arches, basalt forges, singing lattices, relay masts. Someone made them; who is open.
+- Wardens: intelligent beings that guard ground on some worlds. What they guard is open.
+- Artifacts: 24 objects with short stories (lore.js). Trading stations buy them without asking where they were found.
+- The ship speaks short system warnings aloud. It reports; it does not interpret.
+
 ## The central question
 
 Not only WHAT happened, but WHY, and whether it SHOULD be reversed.
@@ -72,9 +81,9 @@ Not only WHAT happened, but WHY, and whether it SHOULD be reversed.
 ## Delivery channel status
 
 | Channel                    | Status         |
-| -------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| -------------------------- | -------------- |
 | Transmissions              | Built (Step 3) |
 | Objective HUD              | Built (Step 3) |
-| Planet scan logs           | Built (Step 4) | (still open: what the Authority knows). Chapter Two reveals that Control removed Varga's warning. |
+| Planet scan logs           | Built (Step 4) |
 | Environmental storytelling | Phase 2/3      |
 | Decisions/consequences     | Phase 3        |
