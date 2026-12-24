@@ -31,6 +31,8 @@ const _ship = v(),
   _q = new THREE.Quaternion(),
   _inv = new THREE.Quaternion();
 
+export const foes = { list: [] }; // read by CombatFx
+
 export default function Combat() {
   const enemies = useRef([]);
   const shots = useRef(
@@ -266,6 +268,7 @@ export default function Combat() {
     }
 
     // ---- drawing ----
+    foes.list = enemies.current;
     foeMesh.current.forEach((m, i) => {
       const e = enemies.current[i];
       m.visible = !!e;

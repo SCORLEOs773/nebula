@@ -134,6 +134,12 @@ export default function Settings() {
         >
           <Toggle on={st.hazards} onChange={(v) => setSetting("hazards", v)} />
         </Row>
+        <Row title="SHIP VOICE" hint="Spoken warnings and reports">
+          <Toggle
+            on={st.voice !== false}
+            onChange={(v) => setSetting("voice", v)}
+          />
+        </Row>
         <Row title="HOSTILE SHIPS" hint="Rare raiders in DRIFT">
           <Toggle
             on={st.hostiles}

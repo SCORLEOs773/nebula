@@ -1424,6 +1424,30 @@ export function contractDoneTransmissions(credits) {
   ];
 }
 
+// spoken by the ship computer (voice.js)
+export const VOICE = {
+  arrival: "Jump complete. New system on sensors.",
+  blackhole: "Warning. Singularity detected. Gravitational shear ahead.",
+  neutron: "Caution. Neutron star in range. Radiation levels elevated.",
+  anomaly: "Anomalous signature detected.",
+  hostile: "Alert. Hostile contact. Weapons are free.",
+  kill: "Target neutralised.",
+  missiles: "Missile rack depleted.",
+  hullHalf: "Caution. Hull integrity at fifty percent.",
+  hullCritical: "Critical damage. Hull failure imminent.",
+  proximity: "Caution. Stellar proximity alert.",
+  burning: "Warning. Thermal limit exceeded. Hull degradation in progress.",
+  charging: "Jump drive spooling.",
+  approach: "Surface approach available.",
+  entry: "Entering atmosphere. Brace.",
+  touchdown: "Touchdown confirmed.",
+  fuel: "Thruster reserves low.",
+  artifact: "Unknown artifact secured.",
+  docked: "Docking clamps engaged.",
+  contract: "Contract fulfilled. Payment received.",
+  scan: "Scan complete.",
+};
+
 export function cosmoTransmissions(e) {
   return [
     {

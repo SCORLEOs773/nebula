@@ -12,6 +12,7 @@ import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Dock from "./ui/Dock";
+import { startVoice } from "./game/voice";
 import { ContractTracker } from "./ui/Contracts";
 import CombatHud from "./ui/CombatHud";
 import DataDeck from "./ui/DataDeck";
@@ -29,6 +30,7 @@ export default function App() {
   const phase = useGame((s) => s.phase);
   const mode = useGame((s) => s.mode);
   const gameMode = useGame((s) => s.gameMode);
+  useEffect(() => startVoice(), []);
   const panelOpen = useGame(
     (s) =>
       s.showJournal ||

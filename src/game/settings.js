@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   hazards: true, // heat damage near stars
   mouseSens: 1, // flight mouse sensitivity multiplier
   invertY: false,
+  voice: true, // spoken ship callouts
   hostiles: true, // raiders in DRIFT
 };
 

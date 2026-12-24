@@ -2,6 +2,7 @@ import { useGame } from "../game/store";
 
 export default function CombatHud() {
   const fight = useGame((s) => s.fight);
+  const edge = useGame((s) => s.edge);
   const show = useGame(
     (s) =>
       s.phase === "playing" &&
@@ -28,6 +29,20 @@ export default function CombatHud() {
           borderRadius: "50%",
         }}
       />
+      {fight.count > 0 && edge && (
+        <div
+          style={{
+            position: "absolute",
+            left: `${edge.x}%`,
+            top: `${edge.y}%`,
+            color: red,
+            fontSize: 30,
+            transform: `translate(-50%,-50%) rotate(${-edge.a}rad)`,
+          }}
+        >
+          ➤
+        </div>
+      )}
       {fight.count > 0 && (
         <div
           style={{

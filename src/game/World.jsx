@@ -10,6 +10,7 @@ import { SystemStars, OrbitPath, Moons } from "./SystemBodies";
 import Megastructures from "./Megastructures";
 import Traffic from "./Traffic";
 import Combat from "./Combat";
+import CombatFx from "./CombatFx";
 import { SpaceArtifact } from "./Artifacts";
 import { SpaceStation } from "./Station";
 import { useGame } from "./store";
@@ -115,6 +116,7 @@ export default function World() {
         <Megastructures />
         <Traffic />
         <Combat />
+        <CombatFx />
         <SpaceArtifact />
         <SpaceStation />
         {SYSTEM.stars ? <SystemStars /> : <Sun radius={SYSTEM.sunRadius} />}
