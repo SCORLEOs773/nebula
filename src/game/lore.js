@@ -1426,6 +1426,7 @@ export function contractDoneTransmissions(credits) {
 
 // spoken by the ship computer (voice.js)
 export const VOICE = {
+  wardens: "Warning. Hostile intelligence approaching.",
   arrival: "Jump complete. New system on sensors.",
   blackhole: "Warning. Singularity detected. Gravitational shear ahead.",
   neutron: "Caution. Neutron star in range. Radiation levels elevated.",
@@ -1447,6 +1448,16 @@ export const VOICE = {
   contract: "Contract fulfilled. Payment received.",
   scan: "Scan complete.",
 };
+
+export function wardenTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Those are not animals. They are guarding something, and they have seen you.",
+      duration: 6500,
+    },
+  ];
+}
 
 export function cosmoTransmissions(e) {
   return [

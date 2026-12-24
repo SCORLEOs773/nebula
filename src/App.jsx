@@ -13,6 +13,7 @@ import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Dock from "./ui/Dock";
 import { startVoice } from "./game/voice";
+import { GroundHud } from "./game/Wardens";
 import { ContractTracker } from "./ui/Contracts";
 import CombatHud from "./ui/CombatHud";
 import DataDeck from "./ui/DataDeck";
@@ -139,6 +140,7 @@ export default function App() {
       <Dock />
       <ContractTracker />
       <CombatHud />
+      <GroundHud />
       <DataDeck />
       <Menu />
       <Settings />

@@ -29,6 +29,7 @@ export const ACHIEVEMENTS = {
     title: "HIRED HAND",
     text: "You completed your first contract.",
   },
+  first_warden: { title: "TRESPASSER", text: "You brought down a Warden." },
   first_scan: { title: "FIRST LIGHT", text: "You scanned your first world." },
   boost: { title: "BURN", text: "You pushed the engines to full boost." },
   signal_found: {
