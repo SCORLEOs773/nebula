@@ -53,6 +53,11 @@ export default function Dock() {
             {fresh > 0 && <b style={{ color: "#ffb347" }}> +{fresh}</b>}
           </button>
           {s.gameMode === "adventure" && ship && (
+            <button className="btn" onClick={() => openPanel("showContracts")}>
+              Contracts
+            </button>
+          )}
+          {s.gameMode === "adventure" && ship && (
             <button className="btn" onClick={() => openPanel("showCosmo")}>
               Cosmopedia (C)
             </button>

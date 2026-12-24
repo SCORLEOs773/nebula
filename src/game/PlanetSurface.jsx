@@ -803,7 +803,11 @@ function Player({ world, planet }) {
       if (thrust) {
         const climb = s.y - ground < CEILING ? CLIMB_V : 0;
         s.vy += (climb - s.vy) * (1 - Math.exp(-4 * dt));
-        s.fuel = Math.max(0, s.fuel - dt / FUEL_SECONDS);
+        s.fuel = Math.max(
+          0,
+          s.fuel -
+            dt / (FUEL_SECONDS + 4 * (useGame.getState().gear?.jet || 0)),
+        );
         if (!s.flew) {
           s.flew = true;
           recordFlight();

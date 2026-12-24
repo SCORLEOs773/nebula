@@ -8,9 +8,23 @@ import { toggleBlip } from "../game/audio";
 import { requestMouseCapture } from "../game/input";
 import "./deck.css";
 import { ArtifactGrid } from "../game/Artifacts";
+import { Shop } from "../game/Station";
+import { ContractList } from "./Contracts";
 
-const FLAGS = ["showJournal", "showCosmo", "showUpgrades"];
-const CLOSED = { showJournal: false, showCosmo: false, showUpgrades: false };
+const FLAGS = [
+  "showJournal",
+  "showCosmo",
+  "showUpgrades",
+  "showStation",
+  "showContracts",
+];
+const CLOSED = {
+  showJournal: false,
+  showCosmo: false,
+  showUpgrades: false,
+  showStation: false,
+  showContracts: false,
+};
 const CATS = ["systems", "stars", "planets", "anomalies", "life", "artifacts"];
 
 export const openPanel = (flag) => {
@@ -236,6 +250,8 @@ export default function DataDeck() {
     ["showJournal", "Journal", true],
     ["showCosmo", "Cosmopedia", ship && s.gameMode === "adventure"],
     ["showUpgrades", "Ship systems", ship],
+    ["showStation", "Trading station", open === "showStation"],
+    ["showContracts", "Contracts", ship && s.gameMode === "adventure"],
   ];
   return (
     <div
@@ -279,7 +295,11 @@ export default function DataDeck() {
           </button>
         </div>
         <div style={{ overflowY: "auto", flex: 1, paddingRight: 6 }}>
-          {open === "showJournal" ? (
+          {open === "showContracts" ? (
+            <ContractList />
+          ) : open === "showStation" ? (
+            <Shop />
+          ) : open === "showJournal" ? (
             <Journal />
           ) : open === "showCosmo" ? (
             <Cosmos />

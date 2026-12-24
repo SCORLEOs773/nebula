@@ -1394,6 +1394,36 @@ export function artifactTransmissions(name, rarity) {
   ];
 }
 
+export function stationTransmissions() {
+  return [
+    {
+      speaker: "SHIP",
+      text: "Docked. They do not ask where you found things.",
+      duration: 5000,
+    },
+  ];
+}
+
+const many = (n, one, more) => (n === 1 ? one : `${n} ${more}`);
+export const CONTRACT_TEXT = {
+  scan: (n) => `Survey ${many(n, "a new world", "new worlds")}`,
+  life: (n) => `Record ${many(n, "a new life form", "new life forms")}`,
+  mine: (n) => `Extract ${n} resource nodes`,
+  structure: (n) => `Investigate ${many(n, "a structure", "structures")}`,
+  artifact: () => "Recover an artifact",
+  jump: (n) => `Reach ${many(n, "a new star", "new stars")}`,
+  raider: () => "Drive off a raider",
+};
+export function contractDoneTransmissions(credits) {
+  return [
+    {
+      speaker: "SHIP",
+      text: `Contract complete. ${credits} credits received.`,
+      duration: 5000,
+    },
+  ];
+}
+
 export function cosmoTransmissions(e) {
   return [
     {

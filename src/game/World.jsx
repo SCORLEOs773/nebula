@@ -11,6 +11,7 @@ import Megastructures from "./Megastructures";
 import Traffic from "./Traffic";
 import Combat from "./Combat";
 import { SpaceArtifact } from "./Artifacts";
+import { SpaceStation } from "./Station";
 import { useGame } from "./store";
 
 // Stars stay centered on the camera so they always look infinitely far away.
@@ -115,6 +116,7 @@ export default function World() {
         <Traffic />
         <Combat />
         <SpaceArtifact />
+        <SpaceStation />
         {SYSTEM.stars ? <SystemStars /> : <Sun radius={SYSTEM.sunRadius} />}
         {SYSTEM.planets.map((p) => (
           <group key={p.id}>

@@ -12,6 +12,7 @@ import Transmissions from "./ui/Transmissions";
 import ScanLog from "./ui/ScanLog";
 import Toast from "./ui/Toast";
 import Dock from "./ui/Dock";
+import { ContractTracker } from "./ui/Contracts";
 import CombatHud from "./ui/CombatHud";
 import DataDeck from "./ui/DataDeck";
 import { useGame, playTransmissions, discoverSystem } from "./game/store";
@@ -29,7 +30,12 @@ export default function App() {
   const mode = useGame((s) => s.mode);
   const gameMode = useGame((s) => s.gameMode);
   const panelOpen = useGame(
-    (s) => s.showJournal || s.showCosmo || s.showUpgrades,
+    (s) =>
+      s.showJournal ||
+      s.showCosmo ||
+      s.showUpgrades ||
+      s.showStation ||
+      s.showContracts,
   );
 
   // Mouse input + audio unlock (browsers require a click or key first)
@@ -129,6 +135,7 @@ export default function App() {
       <ScanLog />
       <Toast />
       <Dock />
+      <ContractTracker />
       <CombatHud />
       <DataDeck />
       <Menu />

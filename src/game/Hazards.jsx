@@ -77,7 +77,10 @@ export default function Hazards() {
     }
 
     if (dps > 0) {
-      hullF.current = Math.max(0, hullF.current - dps * dt);
+      hullF.current = Math.max(
+        0,
+        hullF.current - dps * (1 - 0.15 * (S.gear?.hull || 0)) * dt,
+      );
       quiet.current = 0;
     } else {
       // Out of danger for a few seconds: the hull slowly repairs itself

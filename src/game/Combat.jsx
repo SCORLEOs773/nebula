@@ -174,6 +174,10 @@ export default function Combat() {
         missileSound();
       }
     }
+    if (S.resupply) {
+      s.missiles = MAX_MISSILES;
+      useGame.setState({ resupply: false });
+    }
     if (s.missiles < MAX_MISSILES) {
       s.reload += dt;
       if (s.reload >= RELOAD) {
@@ -231,6 +235,7 @@ export default function Combat() {
         explode(e.pos);
         addResources({ ferrite: 12, lumen: 8 });
         unlock("first_victory");
+        useGame.setState((st) => ({ kills: (st.kills || 0) + 1 }));
         if (!list.length) {
           quiet();
           playTransmissions(raiderDownTransmissions(), 800);
@@ -239,9 +244,15 @@ export default function Combat() {
     });
 
     // ---- damage and escape ----
+    s.calm = damage ? 0 : (s.calm || 0) + dt;
+    if (s.calm > 6 || s.shield === undefined)
+      s.shield = 10 * (S.gear?.shield || 0);
     if (damage) {
       hitSound();
-      const hull = Math.max(0, S.hull - damage);
+      damage *= 1 - 0.15 * (S.gear?.hull || 0);
+      const soak = Math.min(s.shield, damage);
+      s.shield -= soak;
+      const hull = Math.max(0, Math.round(S.hull - (damage - soak)));
       useGame.setState({ hull });
       if (hull <= 0) {
         clear();

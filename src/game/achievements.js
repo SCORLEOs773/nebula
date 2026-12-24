@@ -21,6 +21,14 @@ export const ACHIEVEMENTS = {
     title: "PRICELESS",
     text: "You recovered a legendary artifact.",
   },
+  first_trade: {
+    title: "OPEN FOR BUSINESS",
+    text: "You made your first trade.",
+  },
+  first_contract: {
+    title: "HIRED HAND",
+    text: "You completed your first contract.",
+  },
   first_scan: { title: "FIRST LIGHT", text: "You scanned your first world." },
   boost: { title: "BURN", text: "You pushed the engines to full boost." },
   signal_found: {
