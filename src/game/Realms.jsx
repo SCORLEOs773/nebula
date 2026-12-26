@@ -6,6 +6,7 @@ import { useGame, playTransmissions, addResources } from "./store";
 import { biomeTransmissions } from "./lore";
 import { biome } from "./Biomes";
 import { mulberry32 } from "./rng";
+import { hurtSuit } from "./suit";
 import { pickupChime, boomSound, hitSound, chime } from "./audio";
 
 // strike: things fall on you. zone: areas that affect you. loot: things to collect. vault: a tune to repeat.
@@ -28,8 +29,7 @@ const REALMS = {
 const TUNE_LENGTH = 4;
 
 function hurt(n) {
-  useGame.setState({ hull: Math.max(5, useGame.getState().hull - n) });
-  hitSound();
+  hurtSuit(n, 5);
 }
 
 export function Realm({ world }) {

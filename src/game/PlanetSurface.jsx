@@ -27,6 +27,7 @@ import { Realm } from "./Realms";
 import { Beast } from "./CreatureArt";
 import { ShipBeacon } from "./ShipBeacon";
 import { LandedShip } from "./LandedShip";
+import { hurtSuit } from "./suit";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
@@ -496,9 +497,7 @@ function Creature({ c, world }) {
       speed = dp > 2.5 ? 10 : 0;
       if (dp < 3 && s.hit <= 0) {
         s.hit = 2;
-        const hull = useGame.getState().hull;
-        useGame.setState({ hull: Math.max(5, hull - 4) });
-        landThud(1);
+        hurtSuit(4, 5);
       }
     } else if (mood === "curious" && dp < 45) {
       s.tx = surfacePose.x;

@@ -1426,6 +1426,7 @@ export function contractDoneTransmissions(credits) {
 
 // spoken by the ship computer (voice.js)
 export const VOICE = {
+  suitLow: "Warning. Suit integrity low.",
   whiteout: "Warning. Whiteout conditions.",
   sandstorm: "Warning. Sandstorm inbound. Visibility failing.",
   wardens: "Warning. Hostile intelligence approaching.",
@@ -1479,7 +1480,7 @@ export function biomeTransmissions(kind) {
     storm: "Lightning is hunting high ground. Leave any ring that appears.",
     volcanic: "The mountain is throwing rock. Watch the ground for rings.",
     magma: "Eruptions everywhere. Do not stand still.",
-    toxic: "Those green clouds will eat through your hull. Go around.",
+    toxic: "Those green clouds will eat through your suit. Go around.",
     ironcore: "Magnetic fields here will drag you in.",
     rusted:
       "The red fields kill the jetpack. There is salvage if you walk for it.",

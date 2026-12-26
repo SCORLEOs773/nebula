@@ -1,35 +1,112 @@
-// Wardens: intelligent, hostile beings guarding ground on some DRIFT worlds.
-// Shoot with left click, or get away. They never guard the landing site.
+// Ground combat: your blaster (every DRIFT world) and the Wardens (some of them).
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, playTransmissions, unlock, addResources } from "./store";
 import { wardenTransmissions } from "./lore";
 import { mulberry32 } from "./rng";
-import { laserSound, hitSound, boomSound } from "./audio";
+import { laserSound, boomSound } from "./audio";
+import { hurtSuit } from "./suit";
 
 const CHANCE = 0.35; // share of rocky worlds with Wardens
 const NOTICE = 60;
 const GIVE_UP = 120;
-const SPEED = 8; // you run at 13, so you can always get away
-const DAMAGE = 6;
-const HITS = 4; // shots to bring one down
-const _dir = new THREE.Vector3();
-const _to = new THREE.Vector3();
+const SPEED = 8; // you run at 13
+const DAMAGE = 9; // suit lost per orb; orbs can be dodged
+const HITS = 4;
+const POOL = 24;
+const v = () => new THREE.Vector3();
+const _dir = v(),
+  _to = v();
+
+function Sentinel() {
+  const dark = (
+    <meshStandardMaterial
+      color="#14101f"
+      metalness={0.8}
+      roughness={0.25}
+      flatShading
+    />
+  );
+  const plate = (
+    <meshStandardMaterial
+      color="#4a3a66"
+      metalness={0.7}
+      roughness={0.3}
+      flatShading
+    />
+  );
+  const glow = <meshBasicMaterial color="#ff3a7a" toneMapped={false} />;
+  return (
+    <>
+      <mesh position={[0, -0.5, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.75, 2.4, 7]} />
+        {dark}
+      </mesh>
+      <mesh position={[0, 0.9, 0]}>
+        <cylinderGeometry args={[0.85, 0.45, 0.9, 7]} />
+        {plate}
+      </mesh>
+      <mesh position={[0, 0.9, 0.62]} name="core">
+        <octahedronGeometry args={[0.28, 0]} />
+        {glow}
+      </mesh>
+      <mesh position={[0, 1.85, 0]} scale={[0.8, 1.2, 0.8]}>
+        <octahedronGeometry args={[0.55, 0]} />
+        {dark}
+      </mesh>
+      <mesh position={[0, 1.9, 0.42]}>
+        <boxGeometry args={[0.45, 0.09, 0.08]} />
+        {glow}
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh position={[s * 1.05, 1.25, 0]} rotation={[0, 0, -s * 0.6]}>
+            <coneGeometry args={[0.35, 0.9, 4]} />
+            {plate}
+          </mesh>
+          <mesh
+            position={[s * 1.35, 0.1, 0.2]}
+            rotation={[Math.PI, 0, s * 0.15]}
+          >
+            <coneGeometry args={[0.18, 1.9, 4]} />
+            {plate}
+          </mesh>
+          <mesh position={[s * 0.35, 2.6, 0]} rotation={[0, 0, -s * 0.4]}>
+            <coneGeometry args={[0.1, 0.8, 4]} />
+            {glow}
+          </mesh>
+        </group>
+      ))}
+      <mesh name="halo" position={[0, 1.6, -0.5]}>
+        <torusGeometry args={[1.1, 0.05, 6, 28]} />
+        {glow}
+      </mesh>
+    </>
+  );
+}
 
 export function Wardens({ world }) {
   const planet = world.planet;
   const key = "war-" + planet.id;
   const groups = useRef([]);
-  const beam = useRef();
-  const st = useRef({ flash: 0, fire: 0, calm: 0, click: false });
+  const shots = useRef([]);
+  const pool = useRef(
+    Array.from({ length: POOL }, () => ({
+      life: 0,
+      pos: v(),
+      vel: v(),
+      mine: true,
+    })),
+  );
+  const st = useRef({ held: false, fire: 0, calm: 0, warned: false });
   const list = useMemo(() => {
     const rand = mulberry32(planet.seed * 23 + 9);
     if (rand() >= CHANCE || useGame.getState().finds[key]) return [];
     const a = rand() * Math.PI * 2;
     const d = 160 + rand() * 220;
     return Array.from({ length: 2 + Math.floor(rand() * 3) }, () => ({
-      pos: new THREE.Vector3(
+      pos: v().set(
         Math.cos(a) * d + (rand() - 0.5) * 30,
         0,
         Math.sin(a) * d + (rand() - 0.5) * 30,
@@ -41,58 +118,62 @@ export function Wardens({ world }) {
   }, [planet]);
 
   useEffect(() => {
-    const down = (e) => {
-      if (e.button === 0 && document.pointerLockElement)
-        st.current.click = true;
+    useGame.setState({ suit: 100 });
+    const set = (on) => (e) => {
+      if (e.button === 0) st.current.held = on && !!document.pointerLockElement;
     };
+    const down = set(true);
+    const up = set(false);
     window.addEventListener("mousedown", down);
+    window.addEventListener("mouseup", up);
     return () => {
       window.removeEventListener("mousedown", down);
-      useGame.setState({ ground: null });
+      window.removeEventListener("mouseup", up);
+      useGame.setState({ ground: null, suit: 100 });
     };
   }, []);
+
+  const launch = (from, dir, speed, mine) => {
+    const b = pool.current.find((x) => x.life <= 0);
+    if (!b) return;
+    b.life = mine ? 0.8 : 4;
+    b.mine = mine;
+    b.pos.copy(from);
+    b.vel.copy(dir).multiplyScalar(speed);
+  };
 
   useFrame(({ camera, clock }, delta) => {
     const S = useGame.getState();
     const s = st.current;
-    const click = s.click;
-    s.click = false;
-    const on = S.phase === "playing" && S.settings.hostiles;
-    groups.current.forEach(
-      (g, i) => g && (g.visible = S.settings.hostiles && list[i]?.hp > 0),
-    );
-    if (!on || !list.length) return;
+    if (S.phase !== "playing") return;
     const dt = Math.min(delta, 0.05);
-    const alive = list.filter((w) => w.hp > 0);
-    camera.getWorldDirection(_dir);
+    const t = clock.elapsedTime;
+    const hostile = S.settings.hostiles;
+    const alive = hostile ? list.filter((w) => w.hp > 0) : [];
     s.fire -= dt;
-    s.flash -= dt;
     s.calm += dt;
 
-    if (click && s.fire <= 0) {
-      s.fire = 0.3;
-      s.flash = 0.08;
+    // your blaster
+    if (s.held && s.fire <= 0) {
+      s.fire = 0.25;
+      camera.getWorldDirection(_dir);
+      const from = v()
+        .set(0.35, -0.3, -1)
+        .applyQuaternion(camera.quaternion)
+        .add(camera.position);
+      const aim = v()
+        .copy(camera.position)
+        .addScaledVector(_dir, 40)
+        .sub(from)
+        .normalize();
+      launch(from, aim, 110, true);
       laserSound();
-      const hit = alive.find((w) => {
-        _to.copy(w.pos).sub(camera.position);
-        return _to.length() < 60 && _to.normalize().dot(_dir) > 0.97;
-      });
-      if (hit) {
-        hit.hp -= 1;
-        hit.angry = true;
-        if (hit.hp <= 0) {
-          boomSound();
-          addResources({ lumen: 8 });
-          unlock("first_warden");
-          if (alive.length === 1)
-            useGame.setState({ finds: { ...S.finds, [key]: true } });
-        }
-      }
     }
 
-    let damage = 0;
     list.forEach((w, i) => {
-      if (w.hp <= 0) return;
+      const g = groups.current[i];
+      if (g) g.visible = hostile && w.hp > 0;
+      if (!hostile || w.hp <= 0) return;
       const d = w.pos.distanceTo(camera.position);
       if (d < NOTICE && !w.angry) {
         w.angry = true;
@@ -105,54 +186,83 @@ export function Wardens({ world }) {
         if (_to.length() > 14)
           w.pos.addScaledVector(_to.normalize(), SPEED * dt);
         w.cool -= dt;
-        if (w.cool <= 0 && d < 40) {
-          w.cool = 2;
-          if (Math.random() < 0.6) damage += DAMAGE;
+        if (w.cool <= 0 && d < 45) {
+          w.cool = 2.2;
+          const from = v().copy(w.pos);
+          from.y += 0.9;
+          launch(
+            from,
+            v().copy(camera.position).sub(from).normalize(),
+            22,
+            false,
+          );
         }
       }
-      w.pos.y =
-        world.height(w.pos.x, w.pos.z) +
-        2.2 +
-        Math.sin(clock.elapsedTime * 2 + i) * 0.3;
-      const g = groups.current[i];
-      if (g) {
-        g.position.copy(w.pos);
-        g.lookAt(camera.position);
-      }
+      w.pos.y = world.height(w.pos.x, w.pos.z) + 2 + Math.sin(t * 2 + i) * 0.3;
+      if (!g) return;
+      g.position.copy(w.pos);
+      g.lookAt(camera.position.x, w.pos.y, camera.position.z);
+      g.getObjectByName("halo").rotation.z = t * 1.5;
+      // the core swells just before it fires
+      g.getObjectByName("core").scale.setScalar(
+        w.angry && w.cool < 0.6 ? 2.2 - w.cool : 1,
+      );
     });
 
-    let hull = S.hull;
-    if (damage) {
-      s.calm = 0;
-      hitSound();
-      hull = Math.max(
-        0,
-        Math.round(hull - damage * (1 - 0.15 * (S.gear?.hull || 0))),
-      );
-    } else if (s.calm > 8 && hull < 100) {
-      s.regen = (s.regen || 0) + dt;
-      if (s.regen > 1) {
-        s.regen = 0;
-        hull += 1;
+    // everything in the air
+    pool.current.forEach((b, i) => {
+      const m = shots.current[i];
+      if (b.life > 0) {
+        b.life -= dt;
+        b.pos.addScaledVector(b.vel, dt);
+        if (b.mine) {
+          const hit = alive.find(
+            (w) =>
+              _to
+                .copy(w.pos)
+                .setY(w.pos.y + 0.6)
+                .distanceTo(b.pos) < 2.2,
+          );
+          if (hit) {
+            b.life = 0;
+            hit.hp -= 1;
+            hit.angry = true;
+            if (hit.hp <= 0) {
+              boomSound();
+              addResources({ lumen: 8 });
+              unlock("first_warden");
+              if (alive.length === 1)
+                useGame.setState({ finds: { ...S.finds, [key]: true } });
+            }
+          }
+        } else if (b.pos.distanceTo(camera.position) < 1.3) {
+          b.life = 0;
+          s.calm = 0;
+          hurtSuit(DAMAGE);
+        }
+        if (b.pos.y < world.height(b.pos.x, b.pos.z)) b.life = 0;
       }
-    }
-    if (hull <= 0) {
-      // the ship pulls you out, and some of what you carried stays behind
+      if (!m) return;
+      m.visible = b.life > 0;
+      m.position.copy(b.pos);
+      m.scale.setScalar(b.mine ? 0.14 : 0.55);
+      m.material.color.set(b.mine ? "#7fffd0" : "#ff3a7a");
+    });
+
+    // suit repair, or recall to orbit when it fails
+    const suit = useGame.getState().suit ?? 100;
+    if (suit <= 0) {
       const r = S.resources;
       useGame.setState({
-        hull: 30,
+        suit: 100,
         liftoffRequested: true,
         resources: {
           ferrite: Math.floor(r.ferrite * 0.8),
           lumen: Math.floor(r.lumen * 0.8),
         },
       });
-    } else if (hull !== S.hull) useGame.setState({ hull });
-
-    beam.current.visible = s.flash > 0;
-    beam.current.position.copy(camera.position).addScaledVector(_dir, 12).y -=
-      0.3;
-    beam.current.quaternion.copy(camera.quaternion);
+    } else if (s.calm > 6 && suit < 100)
+      useGame.setState({ suit: Math.min(100, suit + 6 * dt) });
 
     const angry = alive.some((w) => w.angry);
     if (!S.ground || S.ground.angry !== angry || S.ground.left !== alive.length)
@@ -163,79 +273,92 @@ export function Wardens({ world }) {
     <>
       {list.map((w, i) => (
         <group key={i} ref={(el) => (groups.current[i] = el)}>
-          <mesh>
-            <coneGeometry args={[0.8, 3, 6]} />
-            <meshStandardMaterial
-              color="#1a1424"
-              metalness={0.6}
-              roughness={0.3}
-              flatShading
-            />
-          </mesh>
-          <mesh position={[0, 2, 0]}>
-            <octahedronGeometry args={[0.55, 0]} />
-            <meshStandardMaterial
-              color="#2a1a36"
-              emissive="#40105a"
-              flatShading
-            />
-          </mesh>
-          <mesh position={[0, 2, 0.5]}>
-            <sphereGeometry args={[0.16, 8, 8]} />
-            <meshBasicMaterial color="#ff3a6a" toneMapped={false} />
-          </mesh>
+          <Sentinel />
         </group>
       ))}
-      <mesh ref={beam} visible={false}>
-        <boxGeometry args={[0.05, 0.05, 20]} />
-        <meshBasicMaterial color="#7fffd0" toneMapped={false} />
-      </mesh>
+      {Array.from({ length: POOL }, (_, i) => (
+        <mesh key={i} ref={(el) => (shots.current[i] = el)} visible={false}>
+          <sphereGeometry args={[1, 8, 8]} />
+          <meshBasicMaterial toneMapped={false} />
+        </mesh>
+      ))}
     </>
   );
 }
 
 export function GroundHud() {
-  const ground = useGame((s) => s.ground);
-  const hull = useGame((s) => s.hull);
-  const show = useGame((s) => s.phase === "playing" && s.mode === "surface");
-  if (!show || !ground || (!ground.angry && hull >= 100)) return null;
+  const s = useGame();
+  if (
+    s.phase !== "playing" ||
+    s.mode !== "surface" ||
+    s.gameMode !== "adventure"
+  )
+    return null;
+  const suit = Math.round(s.suit ?? 100);
+  const red = "#ff6a6a";
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        pointerEvents: "none",
-        color: "#ff6a6a",
-        textAlign: "center",
-        letterSpacing: 2,
-      }}
-    >
+    <div style={{ position: "fixed", inset: 0, pointerEvents: "none" }}>
+      <style>{`@keyframes hurt{from{opacity:1}to{opacity:0}}`}</style>
+      {s.suitHit && Date.now() - s.suitHit < 700 && (
+        <div
+          key={s.suitHit}
+          style={{
+            position: "absolute",
+            inset: 0,
+            boxShadow: "inset 0 0 160px 40px rgba(255,30,30,.7)",
+            animation: "hurt .7s forwards",
+          }}
+        />
+      )}
       <div
         style={{
           position: "absolute",
           left: "50%",
           top: "50%",
-          width: 18,
-          height: 18,
-          margin: -9,
+          width: 14,
+          height: 14,
+          margin: -7,
           border: "1px solid #9fe3ff",
           borderRadius: "50%",
         }}
       />
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: "16%",
-          fontSize: 13,
-        }}
-      >
-        Hull {hull}%
-        {ground.angry
-          ? " · Wardens attacking. Left click to fire, or fly away."
-          : ""}
-      </div>
+      {(suit < 100 || s.ground?.angry) && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "16%",
+            transform: "translateX(-50%)",
+            width: 220,
+            textAlign: "center",
+            fontSize: 13,
+            letterSpacing: 2,
+            color: suit < 35 ? red : "#cfe8ff",
+          }}
+        >
+          SUIT {suit}%
+          <div
+            style={{
+              height: 6,
+              marginTop: 4,
+              background: "rgba(207,232,255,.2)",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${suit}%`,
+                background: suit < 35 ? red : "#9fe3b0",
+              }}
+            />
+          </div>
+          {s.ground?.angry && (
+            <div style={{ marginTop: 6, color: red, whiteSpace: "nowrap" }}>
+              Wardens attacking. Dodge the orbs.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
