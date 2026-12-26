@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Beast } from "./CreatureArt";
 
 const part = (key, pos, geo, color, glow, rot) => (
   <mesh key={key} position={pos} rotation={rot}>
@@ -110,8 +111,6 @@ export function Structure({ f }) {
 
 export function Flyer({ c, world, live }) {
   const g = useRef();
-  const l = useRef();
-  const r = useRef();
   const phase = Number(c.id.slice(-1)) * 1.6;
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * 0.35 + phase;
@@ -124,29 +123,13 @@ export function Flyer({ c, world, live }) {
       z,
     );
     g.current.rotation.y = -t;
-    const flap = Math.sin(t * 18) * 0.6;
-    l.current.rotation.z = flap;
-    r.current.rotation.z = -flap;
     live[c.id] = { x, z };
   });
-  const color = `hsl(${c.hue}, 45%, 55%)`;
   return (
     <group ref={g}>
-      <mesh scale={[0.4, 0.3, 1.2]}>
-        <sphereGeometry args={[1, 8, 6]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      {[
-        [l, -1.3],
-        [r, 1.3],
-      ].map(([ref, x]) => (
-        <group key={x} ref={ref}>
-          <mesh position={[x, 0, 0]}>
-            <boxGeometry args={[2.2, 0.06, 0.7]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-        </group>
-      ))}
+      <group scale={1.2}>
+        <Beast c={c} />
+      </group>
     </group>
   );
 }

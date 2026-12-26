@@ -24,6 +24,7 @@ import { Wardens } from "./Wardens";
 import { Biome, biome } from "./Biomes";
 import { temper } from "./temperament";
 import { Realm } from "./Realms";
+import { Beast } from "./CreatureArt";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
@@ -549,6 +550,14 @@ function Creature({ c, world }) {
     );
     live[c.id] = { x: s.x, z: s.z };
   });
+
+  return (
+    <group ref={g}>
+      <group scale={c.size}>
+        <Beast c={c} />
+      </group>
+    </group>
+  );
 
   const body = (
     <meshStandardMaterial
