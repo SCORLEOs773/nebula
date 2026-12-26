@@ -1,4 +1,5 @@
 import { useGame } from "../game/store";
+import NavArrow from "./NavArrow";
 
 export default function CombatHud() {
   const fight = useGame((s) => s.fight);
@@ -56,7 +57,7 @@ export default function CombatHud() {
           }}
         >
           <div style={{ fontSize: 22, transform: `rotate(${fight.angle}rad)` }}>
-            ▲
+            <NavArrow size={28} />
           </div>
           <div style={{ fontSize: 13 }}>
             Hostile {fight.dist} m{fight.lock ? ", locked" : ""}

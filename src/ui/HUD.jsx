@@ -18,6 +18,7 @@ import {
 import { ROUNDS } from "../game/echo";
 import { ACHIEVEMENT_COUNT } from "../game/achievements";
 import { RESOURCES, COSTS } from "../game/upgrades";
+import NavArrow from "./NavArrow";
 
 const ANCHOR = SYSTEM.planets.find((p) => p.anchor);
 const GRAVITY = surfaceGravity(ANCHOR);
@@ -242,7 +243,7 @@ export default function HUD() {
                 fontSize: 16,
               }}
             >
-              ▲
+              <NavArrow size={28} />
             </div>
           </div>
           <div>
@@ -300,7 +301,7 @@ export default function HUD() {
                       transform: `rotate(${-(surf.nodeRel ?? 0)}rad)`,
                     }}
                   >
-                    {surf.nodeRel == null ? "◆" : "▲"}
+                    {surf.nodeRel == null ? "◆" : <NavArrow />}
                   </span>{" "}
                   RESOURCE SIGNAL · {Math.round(surf.node / 5) * 5} m
                 </div>
@@ -320,7 +321,7 @@ export default function HUD() {
                     transform: `rotate(${-(surf.poiRel ?? 0)}rad)`,
                   }}
                 >
-                  {surf.poiRel == null ? "◆" : "▲"}
+                  {surf.poiRel == null ? "◆" : <NavArrow />}
                 </span>{" "}
                 ANOMALY SIGNAL · {Math.round(surf.poi / 5) * 5} m
               </div>
@@ -340,7 +341,7 @@ export default function HUD() {
                     transform: `rotate(${-(surf.lifeRel ?? 0)}rad)`,
                   }}
                 >
-                  {surf.lifeRel == null ? "◆" : "▲"}
+                  {surf.lifeRel == null ? "◆" : <NavArrow />}
                 </span>{" "}
                 LIFE SIGN · {Math.round(surf.life / 5) * 5} m
               </div>
