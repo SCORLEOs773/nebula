@@ -3,6 +3,7 @@
 // so "1 in 40" really means about one in forty.
 import { SYSTEM, PLANET_TYPES } from "./systemGen";
 import { STRUCTURES } from "./structureData";
+import { temper } from "./temperament";
 
 export const TIER_LABEL = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"];
 export const TIER_COLOR = [
@@ -385,6 +386,6 @@ export function describeCreature(c) {
     c.species,
     `${c.glow ? "Luminous " : ""}${PLAN_NAME[c.plan].toLowerCase()} · ${c.planetName}`,
     p,
-    `${c.glow ? "luminous " : ""}${PLAN_NAME[c.plan].toLowerCase()}`,
+    `${c.glow ? "luminous " : ""}${PLAN_NAME[c.plan].toLowerCase()}, ${temper(c)}`,
   );
 }

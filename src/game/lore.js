@@ -1426,6 +1426,8 @@ export function contractDoneTransmissions(credits) {
 
 // spoken by the ship computer (voice.js)
 export const VOICE = {
+  whiteout: "Warning. Whiteout conditions.",
+  sandstorm: "Warning. Sandstorm inbound. Visibility failing.",
   wardens: "Warning. Hostile intelligence approaching.",
   arrival: "Jump complete. New system on sensors.",
   blackhole: "Warning. Singularity detected. Gravitational shear ahead.",
@@ -1465,6 +1467,17 @@ export const TITLE = {
   byline: "Thirty-one systems have gone silent. Go and listen.",
   copyright: "© 2026 · All rights reserved",
 };
+
+export function biomeTransmissions(kind) {
+  const text = {
+    ice: "The ground is glass here, so brake early. The vents will throw you if you stand on them.",
+    desert: "The storms here move the sand. Watch what they leave uncovered.",
+    jungle:
+      "The blooms spring back hard if you step on them. Walk softly if you want the animals to stay.",
+    uncovered: "The wind has uncovered something close by.",
+  }[kind];
+  return [{ speaker: "SHIP", text, duration: 6500 }];
+}
 
 export function cosmoTransmissions(e) {
   return [

@@ -60,6 +60,8 @@ function react(n, p) {
   }
   if (n.fight?.count && !p.fight?.count) say("hostile", true);
   if (n.ground?.angry && !p.ground?.angry) say("wardens", true);
+  if (n.weather && !p.weather)
+    say(n.weather === "ice" ? "whiteout" : "sandstorm", true);
   if ((n.kills || 0) > (p.kills || 0)) say("kill", true);
   if (n.fight && n.fight.missiles === 0 && p.fight?.missiles > 0)
     say("missiles");

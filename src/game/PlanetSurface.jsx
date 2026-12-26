@@ -21,6 +21,8 @@ import Atmosphere from "./Atmosphere";
 import { Structure, Flyer } from "./Structures";
 import { SurfaceArtifact } from "./Artifacts";
 import { Wardens } from "./Wardens";
+import { Biome, biome } from "./Biomes";
+import { temper } from "./temperament";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
@@ -482,10 +484,26 @@ function Creature({ c, world }) {
     const dz = surfacePose.z - s.z;
     const dp = Math.hypot(dx, dz) || 1;
     let speed = 0;
-    if ((c.plan === "grazer" || c.plan === "skitter") && dp < 14) {
+    const mood = temper(c);
+    s.hit = (s.hit || 0) - dt;
+    if (mood === "territorial" && dp < 18) {
+      s.tx = surfacePose.x;
+      s.tz = surfacePose.z;
+      speed = dp > 2.5 ? 10 : 0;
+      if (dp < 3 && s.hit <= 0) {
+        s.hit = 2;
+        const hull = useGame.getState().hull;
+        useGame.setState({ hull: Math.max(5, hull - 4) });
+        landThud(1);
+      }
+    } else if (mood === "curious" && dp < 45) {
+      s.tx = surfacePose.x;
+      s.tz = surfacePose.z;
+      speed = dp > 5 ? 3 : 0;
+    } else if (mood === "shy" && dp < (biome.loud ? 35 : 9)) {
       s.tx = s.x - (dx / dp) * 40;
       s.tz = s.z - (dz / dp) * 40;
-      speed = c.plan === "skitter" ? 9 : 5;
+      speed = 9;
       s.wait = 0;
     } else if (c.plan === "floater" && dp > 12 && dp < 80) {
       s.tx = surfacePose.x;
@@ -754,15 +772,23 @@ function Player({ world, planet }) {
         ? run
           ? FLY_BOOST
           : FLY_SPEED
-        : (run ? 13 : 6.5) * (inWater ? 0.6 : 1);
+        : (run ? 13 : 6.5) * (inWater ? 0.6 : 1) * biome.drag;
     const sin = Math.sin(s.yaw);
     const cos = Math.cos(s.yaw);
-    const a = 1 - Math.exp(-10 * dt);
+    biome.loud = !!run;
+    const a = 1 - Math.exp(-10 * (s.air ? 1 : biome.grip) * dt);
+    if (biome.launch && !s.air) {
+      s.vy = biome.launch;
+      s.air = true;
+      s.airT = 0;
+      s.released = false;
+    }
+    biome.launch = 0;
     s.vx += (((-sin * fz + cos * fx) / len) * sp - s.vx) * a;
     s.vz += (((-cos * fz - sin * fx) / len) * sp - s.vz) * a;
 
-    const nx = s.x + s.vx * dt;
-    const nz = s.z + s.vz * dt;
+    const nx = s.x + (s.vx + biome.windX) * dt;
+    const nz = s.z + (s.vz + biome.windZ) * dt;
     const dist = Math.hypot(nx - s.x, nz - s.z);
     const blocked = s.air
       ? world.height(nx, nz) + 1.75 > s.y + 0.4 // in the air: only ground above you stops you
@@ -990,6 +1016,7 @@ export default function PlanetSurface() {
       <ParkedShip world={world} />
       <SurfaceArtifact world={world} />
       <Wardens world={world} />
+      <Biome world={world} />
       <Player world={world} planet={planet} />
     </>
   );
