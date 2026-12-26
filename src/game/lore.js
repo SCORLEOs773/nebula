@@ -1475,6 +1475,24 @@ export function biomeTransmissions(kind) {
     jungle:
       "The blooms spring back hard if you step on them. Walk softly if you want the animals to stay.",
     uncovered: "The wind has uncovered something close by.",
+    rocky: "Debris is falling from orbit. A ring on the ground means move.",
+    storm: "Lightning is hunting high ground. Leave any ring that appears.",
+    volcanic: "The mountain is throwing rock. Watch the ground for rings.",
+    magma: "Eruptions everywhere. Do not stand still.",
+    toxic: "Those green clouds will eat through your hull. Go around.",
+    ironcore: "Magnetic fields here will drag you in.",
+    rusted:
+      "The red fields kill the jetpack. There is salvage if you walk for it.",
+    dwarf: "Ore is drifting high above the ground. You will need the jetpack.",
+    carbon: "There are diamonds scattered out there.",
+    salt: "Do not trust every glint. Some of what you see is not there.",
+    obsidian: "No light carries here. Follow whatever shines.",
+    ocean: "Something very large is moving under the water.",
+    crystal:
+      "A vault is singing. Listen from outside the stones, then repeat it with your feet.",
+    veined:
+      "The veins carry a melody to a sealed vault. Repeat it on the stones.",
+    vault: "The vault is open. It was waiting for someone who listens.",
   }[kind];
   return [{ speaker: "SHIP", text, duration: 6500 }];
 }

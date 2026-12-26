@@ -23,6 +23,7 @@ import { SurfaceArtifact } from "./Artifacts";
 import { Wardens } from "./Wardens";
 import { Biome, biome } from "./Biomes";
 import { temper } from "./temperament";
+import { Realm } from "./Realms";
 
 const SENS = 0.0022;
 const JUMP_V = 5.6; // takeoff speed; height = v² / (2g), so low-gravity worlds throw you higher
@@ -825,6 +826,7 @@ function Player({ world, planet }) {
         !!k.Space &&
         (s.released || s.airT > 0.18) &&
         s.fuel > 0 &&
+        !biome.noJet &&
         !s.lifting &&
         !frozen;
       if (thrust) {
@@ -1017,6 +1019,7 @@ export default function PlanetSurface() {
       <SurfaceArtifact world={world} />
       <Wardens world={world} />
       <Biome world={world} />
+      <Realm world={world} />
       <Player world={world} planet={planet} />
     </>
   );

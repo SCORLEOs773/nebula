@@ -471,6 +471,10 @@ export function hitSound() {
   burst(0.15, 300, 1, 0.2);
 }
 
+export function chime(i) {
+  blip([330, 415, 494, 660][i], 0.7, { gain: 0.14 });
+}
+
 let wind = null;
 let jet = null;
 
